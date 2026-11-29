@@ -28,3 +28,4 @@ Datenschutz: hier nur Befunde und Entscheidungen, keine Trainingswerte.
 ## Erfassungsdauer pro Satz (Abnahmekriterium „≤ 5 s“)
 - **29.11.2026: vom Nutzer als erfüllt akzeptiert** („Stand jetzt bin ich damit zufrieden“) – ohne Stoppuhr-Messung, nach mehreren echten Trainings mit Gymi.
 - Vorbehalt des Nutzers: Nach der Gruppierung der Kacheln (Backlog I-29) wird die Dauer nochmals angeschaut, weil jede zusätzliche Ebene einen Tipp mehr kosten kann.
+- **Handy 0.2.12/0.2.13 (29.11.):** dunkle Hinweisleiste vom Nutzer bestätigt. ✅
