@@ -39,6 +39,8 @@ Reihenfolge: zuerst Handy-Test von I-01/I-30 (0.2.13), danach Umsetzung I-31 (0.
 - **Kleinere technische Entscheide (Vorschlag):** Zeit als Text in Ortszeit (wie das Datum); erneutes „Session starten“ bei laufender Session öffnet keinen weiteren Abschnitt; leere Session wird samt Abschnitt verworfen; Pause wird nicht über eine Wiederaufnahme hinweg gerechnet.
 - **Geprüft am PC:** 104 Tests grün (u. a. Umstellung 3 → 4, Abschnitte, Tageswechsel, Anzeige, Rückübertragung mit erneutem Import = gleiche Zeiten und Abschnitte); echte Excel importiert weiter ohne Fehler (355 Sätze); Kopie der Handy-Datenbank stellt auf Version 4 um, Rückübertragung meldet „nichts zu übertragen“.
 
+- **Handy 29.11.:** Sicherung `Sicherungen/App-Datenbank_Stand_2026-11-29_vor-0.2.14.sqlite` (geprüft: 16 Sessions, 355 Sätze, keine laufende) → 0.2.14 „drüber“ installiert, Gymi gestartet → Datenbank auf Version 4 umgestellt; Kopie vom Handy: alle Sessions vorhanden, Rückübertragung „nichts zu übertragen“. Abnahme im nächsten Training offen.
+
 ## Aufbau
 | Datei | Inhalt |
 |---|---|
