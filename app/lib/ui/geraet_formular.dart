@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/db/datenbank.dart';
 import '../data/db/geraete_logik.dart';
+import '../data/db/session_logik.dart' show isoDatum;
 import 'eingabe_dialog.dart';
+import 'geraet_verlauf.dart';
 
 /// WP2.5 Kurzformular „Neues Gerät“ (F3) bzw. „Gerät bearbeiten“.
 ///
@@ -258,6 +260,18 @@ class _GeraetFormularState extends State<GeraetFormular> {
       appBar: AppBar(
         title: Text(_neu ? 'Neues Gerät' : 'Gerät ${widget.geraet!.kuerzel}'),
         actions: [
+          // [Änderung M2] I-01: Verlauf des Geräts
+          if (!_neu)
+            IconButton(
+              tooltip: 'Verlauf',
+              icon: const Icon(Icons.history),
+              onPressed: () => zeigeVerlauf(
+                context,
+                db: widget.db,
+                geraet: widget.geraet!,
+                heute: isoDatum(DateTime.now()),
+              ),
+            ),
           // [Änderung 0.2.7] Knopf immer sichtbar; bei Geräten mit Sätzen
           // erklärt er, warum Löschen nicht geht (Handy-Test 14.11.).
           if (!_neu)

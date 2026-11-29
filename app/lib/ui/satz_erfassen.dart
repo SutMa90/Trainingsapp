@@ -7,6 +7,7 @@ import '../data/db/datenbank.dart';
 import '../data/db/satz_logik.dart';
 import 'eingabe_dialog.dart';
 import 'format.dart';
+import 'geraet_verlauf.dart';
 import 'satz_bearbeiten.dart';
 
 /// Öffnet das Erfassungsfenster für ein Gerät (WP2.2, F5/F6).
@@ -285,6 +286,17 @@ class _SatzErfassenState extends State<SatzErfassen> {
                   child: Text(
                     '${g.kuerzel}${g.funktion != null ? ' · ${g.funktion}' : ''}',
                     style: text.titleLarge,
+                  ),
+                ),
+                // [Änderung M2] I-01: Verlauf des Geräts
+                IconButton(
+                  tooltip: 'Verlauf',
+                  icon: const Icon(Icons.history),
+                  onPressed: () => zeigeVerlauf(
+                    context,
+                    db: widget.db,
+                    geraet: g,
+                    heute: _heuteDatum ?? '',
                   ),
                 ),
                 IconButton(
