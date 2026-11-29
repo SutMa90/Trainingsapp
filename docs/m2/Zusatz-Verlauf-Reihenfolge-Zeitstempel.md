@@ -20,6 +20,18 @@ Vom Nutzer am 29.11.2026 aus dem Ideen-Backlog vorgezogen (Vorschlag übernommen
 - **Entscheide 22.11. umgesetzt:** berechnet einmal beim Öffnen der laufenden Session (ohne deren eigene Sätze) – während der Session verschiebt sich nichts, auch nicht nach dem App-Neustart; neu angelegte Geräte stehen am Ende. Die Geräteverwaltung bleibt nach Kürzel sortiert.
 - Importierte Sessions zählen mit (Reihenfolge = Zeilenfolge der Excel). Kein neues Feld.
 
+## I-31 – Zeitstempel: Entscheide des Nutzers (29.11.2026, alle Vorschläge OK)
+Reihenfolge: zuerst Handy-Test von I-01/I-30 (0.2.13), danach Umsetzung I-31 (0.2.14).
+| # | Punkt | Entscheid |
+|---|---|---|
+| 1 | Datenmodell [Änderung M2], DB-Version 4 | Satz: Feld „Zeitpunkt“ (Datum + Uhrzeit auf die Sekunde, Ortszeit). Neue Tabelle „Session-Abschnitt“ (Start, Ende, automatisch ja/nein); „Session starten“ und „Wieder aufnehmen“ beginnen je einen Abschnitt. Alte/importierte Daten ohne Zeit; vorher Sicherung der Handy-Datenbank. |
+| 2 | „Wie letztes Mal“ | alle übernommenen Sätze bekommen den Zeitpunkt des Tipps |
+| 3 | Automatisches Ende beim Tageswechsel | Ende = Zeit des letzten Satzes im Abschnitt, markiert „automatisch“ |
+| 4 | Anzeige | Session-Liste: Dauer (Summe der Abschnitte); Session-Ansicht: Start/Ende je Abschnitt, bei jedem Satz Uhrzeit + Pause seit dem vorherigen Satz („18:42 · +2:15“). Pausentimer bleibt I-07. |
+| 5 | Excel | Tab Log: Spalte L „Uhrzeit“ (HH:MM:SS); neuer Tab „Sessions“ (Datum, Ort, Abschnitt, Start, Ende, automatisch); das Umwandlungsskript liest beides |
+| 6 | Abnahme (Training) | Uhrzeiten der Sätze ±1 min wie die Uhr; nach Beenden + Wiederaufnehmen 2 Abschnitte; Rückübertragung schreibt Uhrzeit und Abschnitte; erneuter Import ergibt dieselben Zeiten |
+| – | bereits 26.11. | Wiederaufnahme = neuer Abschnitt; Uhrzeit als eigene Spalte in der Excel; Satz bearbeiten behält die Originalzeit |
+
 ## Aufbau
 | Datei | Inhalt |
 |---|---|
