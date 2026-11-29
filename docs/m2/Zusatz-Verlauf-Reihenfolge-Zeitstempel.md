@@ -1,6 +1,6 @@
 # Zusatz M2 – Verlauf (I-01), Kachel-Reihenfolge (I-30), Zeitstempel (I-31)
 
-Stand: 29.11.2026 · Status: 🔄 I-01 und I-30 gebaut (0.2.13), I-31 Fragenrunde offen
+Stand: 29.11.2026 · Status: 🔄 0.2.13 auf dem Handy (Test I-01/I-30 durch den Nutzer offen), I-31 entschieden, Umsetzung als 0.2.14
 
 Vom Nutzer am 29.11.2026 aus dem Ideen-Backlog vorgezogen (Vorschlag übernommen): zwei Anpassungen, die sich direkt am Handy testen lassen, und eine, die ein Training als Test braucht. 0.2.12 (Hinweisleiste im Dunkelmodus) wurde nicht einzeln installiert und geht mit.
 
@@ -44,4 +44,4 @@ Reihenfolge: zuerst Handy-Test von I-01/I-30 (0.2.13), danach Umsetzung I-31 (0.
 
 ## Ergebnis
 - `flutter test`: 92 von 92 grün; `flutter analyze`: keine Befunde. Android-Debug-Build erfolgreich.
-- Handy 0.2.13: offen.
+- Handy 0.2.13 (29.11.): Sicherung `Sicherungen/App-Datenbank_Stand_2026-11-29_vor-0.2.13.sqlite` (geprüft lesbar, alle App-Sessions bereits in der Excel) → „drüber“ installiert. Test durch den Nutzer offen.

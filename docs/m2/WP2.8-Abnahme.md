@@ -24,3 +24,7 @@ Datenschutz: hier nur Befunde und Entscheidungen, keine Trainingswerte.
 - **Ursache:** kein Fehler. Material 3 zeigt Hinweisleisten im Dunkelmodus absichtlich mit umgekehrten Farben (hell auf dunkel).
 - **[Änderung 0.2.12] Anpassung (Nutzerwunsch, Farbwahl Vorschlag):** im Dunkelmodus dunkelgraue Leiste (eine Stufe heller als der Hintergrund, feiner Rand), heller Text, „Wieder aufnehmen“ türkis; als schwebende Karte mit abgerundeten Ecken und Abstand zum Rand. Heller Modus unverändert.
 - **Tests:** `app/test/dunkelmodus_test.dart` – Leiste dunkel, Kontrast Text und Knopf ≥ 4,5 : 1, vom Hintergrund verschieden, liegt über den Android-Tasten, „Wieder aufnehmen“ antippbar. `flutter test`: 84 von 84 grün.
+
+## Erfassungsdauer pro Satz (Abnahmekriterium „≤ 5 s“)
+- **29.11.2026: vom Nutzer als erfüllt akzeptiert** („Stand jetzt bin ich damit zufrieden“) – ohne Stoppuhr-Messung, nach mehreren echten Trainings mit Gymi.
+- Vorbehalt des Nutzers: Nach der Gruppierung der Kacheln (Backlog I-29) wird die Dauer nochmals angeschaut, weil jede zusätzliche Ebene einen Tipp mehr kosten kann.
