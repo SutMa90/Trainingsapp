@@ -99,4 +99,30 @@ class Saetze extends Table {
   /// Effektives Gewicht in kg (berechnet, bei assistiert: Körpergewicht − Eingabe).
   RealColumn get gewichtKg => real()();
   TextColumn get notiz => text().nullable()();
+
+  /// [Änderung M2] I-31, Datenbank-Version 4: Zeitpunkt der Erfassung,
+  /// Ortszeit `JJJJ-MM-TT HH:MM:SS`. Leer bei alten und importierten Sätzen;
+  /// „Satz bearbeiten“ behält ihn.
+  TextColumn get zeitpunkt => text().withLength(min: 19, max: 19).nullable()();
+}
+
+/// [Änderung M2] I-31 Zeitstempel, Datenbank-Version 4: ein Abschnitt einer
+/// Session. „Session starten“ und „Wieder aufnehmen“ beginnen je einen
+/// Abschnitt, „Session beenden“ schliesst ihn. Importierte Sessions ohne
+/// Zeitangaben haben keine Abschnitte.
+@DataClassName('SessionAbschnitt')
+class SessionAbschnitte extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get sessionId =>
+      integer().references(Sessions, #id, onDelete: KeyAction.cascade)();
+
+  /// 1, 2, … in der Reihenfolge der Abschnitte.
+  IntColumn get nr => integer()();
+
+  /// Ortszeit als Text `JJJJ-MM-TT HH:MM:SS`.
+  TextColumn get start => text().withLength(min: 19, max: 19)();
+  TextColumn get ende => text().withLength(min: 19, max: 19).nullable()();
+
+  /// true = beim Tageswechsel automatisch beendet; Ende = letzter Satz.
+  BoolColumn get automatisch => boolean().withDefault(const Constant(false))();
 }

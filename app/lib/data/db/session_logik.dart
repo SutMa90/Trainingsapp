@@ -12,6 +12,27 @@ String isoDatum(DateTime t) => '${t.year.toString().padLeft(4, '0')}-'
     '${t.month.toString().padLeft(2, '0')}-'
     '${t.day.toString().padLeft(2, '0')}';
 
+/// [Änderung M2] I-31: Zeitpunkt als Text `JJJJ-MM-TT HH:MM:SS` (Ortszeit).
+String zeitText(DateTime t) =>
+    '${isoDatum(t)} ${t.hour.toString().padLeft(2, '0')}:'
+    '${t.minute.toString().padLeft(2, '0')}:'
+    '${t.second.toString().padLeft(2, '0')}';
+
+/// Zeitpunkt-Text → DateTime (Ortszeit); null bei leer oder ungültig.
+DateTime? ausZeitText(String? t) =>
+    t == null ? null : DateTime.tryParse(t.replaceFirst(' ', 'T'));
+
+/// Summe der beendeten Abschnitte; null, wenn es keine gibt (z. B. importiert).
+Duration? dauerDerAbschnitte(List<SessionAbschnitt> abschnitte) {
+  Duration? summe;
+  for (final a in abschnitte) {
+    final s = ausZeitText(a.start), e = ausZeitText(a.ende);
+    if (s == null || e == null) continue;
+    summe = (summe ?? Duration.zero) + e.difference(s);
+  }
+  return summe;
+}
+
 /// Vorbelegung des Start-Bildschirms.
 class StartVorschlag {
   final List<Standort> standorte;
@@ -50,7 +71,7 @@ extension SessionLogik on Datenbank {
                 s.abgeschlossen.equals(false) & s.datum.isSmallerThanValue(heute)))
           .get();
       for (final s in alte) {
-        await _beende(s.id);
+        await _beende(s.id, jetzt: DateTime.now(), automatisch: true);
       }
       return alte.length;
     });
@@ -120,7 +141,9 @@ extension SessionLogik on Datenbank {
     required String heute,
     double? koerpergewichtKg,
     String version = appVersion,
+    DateTime? jetzt,
   }) {
+    final zeit = jetzt ?? DateTime.now();
     return transaction(() async {
       final laufend = await (select(sessions)
             ..where((s) => s.abgeschlossen.equals(false)))
@@ -144,25 +167,29 @@ extension SessionLogik on Datenbank {
                 : Value(koerpergewichtKg),
           ),
         );
+        await _oeffneAbschnitt(bestehend.id, zeit);
         return bestehend.id;
       }
-      return into(sessions).insert(SessionsCompanion.insert(
+      final id = await into(sessions).insert(SessionsCompanion.insert(
         datum: heute,
         standortId: standortId,
         koerpergewichtKg: Value(koerpergewichtKg),
         abgeschlossen: const Value(false),
         appVersion: Value(version),
       ));
+      await _oeffneAbschnitt(id, zeit);
+      return id;
     });
   }
 
   /// Beendet die Session bewusst. Ohne Sätze wird sie verworfen.
-  Future<BeendenErgebnis> beendeSession(int id) =>
-      transaction(() => _beende(id));
+  Future<BeendenErgebnis> beendeSession(int id, {DateTime? jetzt}) =>
+      transaction(() => _beende(id, jetzt: jetzt ?? DateTime.now()));
 
   /// Nimmt eine versehentlich beendete Session wieder auf – nur am selben Tag
   /// und nur, wenn keine andere Session läuft.
-  Future<void> nimmSessionWiederAuf(int id, String heute) {
+  Future<void> nimmSessionWiederAuf(int id, String heute, {DateTime? jetzt}) {
+    final zeit = jetzt ?? DateTime.now();
     return transaction(() async {
       final s = await (select(sessions)..where((x) => x.id.equals(id)))
           .getSingle();
@@ -177,6 +204,7 @@ extension SessionLogik on Datenbank {
       }
       await (update(sessions)..where((x) => x.id.equals(id)))
           .write(const SessionsCompanion(abgeschlossen: Value(false)));
+      await _oeffneAbschnitt(id, zeit);
     });
   }
 
@@ -194,7 +222,8 @@ extension SessionLogik on Datenbank {
     });
   }
 
-  Future<BeendenErgebnis> _beende(int id) async {
+  Future<BeendenErgebnis> _beende(int id,
+      {required DateTime jetzt, bool automatisch = false}) async {
     final anzahl = saetze.id.count();
     final n = await (selectOnly(saetze)
           ..addColumns([anzahl])
@@ -207,6 +236,60 @@ extension SessionLogik on Datenbank {
     }
     await (update(sessions)..where((s) => s.id.equals(id)))
         .write(const SessionsCompanion(abgeschlossen: Value(true)));
+    await _schliesseAbschnitt(id, jetzt, automatisch: automatisch);
     return BeendenErgebnis.beendet;
+  }
+
+  // ------------------------------------------- [Änderung M2] I-31 Abschnitte
+
+  /// Abschnitte einer Session in ihrer Reihenfolge.
+  Future<List<SessionAbschnitt>> abschnitteDerSession(int sessionId) =>
+      (select(sessionAbschnitte)
+            ..where((a) => a.sessionId.equals(sessionId))
+            ..orderBy([(a) => OrderingTerm.asc(a.nr)]))
+          .get();
+
+  /// Abschnitte aller Sessions (für Dauer in der Session-Liste).
+  Stream<Map<int, List<SessionAbschnitt>>> beobachteAbschnitte() =>
+      (select(sessionAbschnitte)..orderBy([(a) => OrderingTerm.asc(a.nr)]))
+          .watch()
+          .map((l) {
+        final m = <int, List<SessionAbschnitt>>{};
+        for (final a in l) {
+          (m[a.sessionId] ??= []).add(a);
+        }
+        return m;
+      });
+
+  /// Beginnt einen Abschnitt, falls keiner offen ist.
+  Future<void> _oeffneAbschnitt(int sessionId, DateTime jetzt) async {
+    final alle = await abschnitteDerSession(sessionId);
+    if (alle.any((a) => a.ende == null)) return;
+    await into(sessionAbschnitte).insert(SessionAbschnitteCompanion.insert(
+      sessionId: sessionId,
+      nr: alle.length + 1,
+      start: zeitText(jetzt),
+    ));
+  }
+
+  /// Schliesst den offenen Abschnitt. Automatisch (Tageswechsel): Ende = Zeit
+  /// des letzten Satzes im Abschnitt, sonst sein Start.
+  Future<void> _schliesseAbschnitt(int sessionId, DateTime jetzt,
+      {required bool automatisch}) async {
+    for (final a in await abschnitteDerSession(sessionId)) {
+      if (a.ende != null) continue;
+      var ende = zeitText(jetzt);
+      if (automatisch) {
+        final letzte = saetze.zeitpunkt.max();
+        final q = selectOnly(saetze)
+          ..addColumns([letzte])
+          ..where(saetze.sessionId.equals(sessionId) &
+              saetze.zeitpunkt.isBiggerOrEqualValue(a.start));
+        ende = await q.map((r) => r.read(letzte)).getSingle() ?? a.start;
+      }
+      await (update(sessionAbschnitte)..where((x) => x.id.equals(a.id))).write(
+          SessionAbschnitteCompanion(
+              ende: Value(ende), automatisch: Value(automatisch)));
+    }
   }
 }

@@ -24,7 +24,8 @@ const startMuskelgruppen = [
   'Core',
 ];
 
-@DriftDatabase(tables: [Standorte, Muskelgruppen, Geraete, Sessions, Saetze])
+@DriftDatabase(
+    tables: [Standorte, Muskelgruppen, Geraete, Sessions, Saetze, SessionAbschnitte])
 class Datenbank extends _$Datenbank {
   Datenbank(super.e);
 
@@ -32,8 +33,9 @@ class Datenbank extends _$Datenbank {
   /// und bekommt einen Migrationsschritt (siehe [migration]).
   /// Version 2 [Änderung M2]: Session.abgeschlossen.
   /// Version 3 [Änderung M2]: Session.appVersion.
+  /// Version 4 [Änderung M2]: Satz.zeitpunkt, Tabelle SessionAbschnitte (I-31).
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +51,11 @@ class Datenbank extends _$Datenbank {
           if (von < 3) {
             // Bestehende Sessions: Version unbekannt → leer (Anzeige „imp“).
             await m.addColumn(sessions, sessions.appVersion);
+          }
+          if (von < 4) {
+            // Bisherige Sätze und Sessions bleiben ohne Zeitangaben.
+            await m.addColumn(saetze, saetze.zeitpunkt);
+            await m.createTable(sessionAbschnitte);
           }
         },
         beforeOpen: (details) async {

@@ -134,7 +134,7 @@ void main() {
     expect(await anzahlSessions(), 1);
   });
 
-  test('Umstellung Version 1 → 3: abgeschlossen, App-Version leer (imp)',
+  test('Umstellung Version 1 → 4: abgeschlossen, App-Version leer (imp)',
       () async {
     // Zweite, unabhängige Datenbank im Arbeitsspeicher – hier gewollt.
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -158,7 +158,7 @@ void main() {
     expect(await alt.laufendeSession(), isNull);
     final version =
         await alt.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 3);
+    expect(version.read<int>('user_version'), 4);
   });
 
   test('Umstellung Version 2 → 3 (Handy): laufende Session bleibt laufend',
@@ -183,5 +183,36 @@ void main() {
     expect(liste.map((s) => (s.datum, s.abgeschlossen, s.appVersion)),
         [('2026-08-03', true, null), ('2026-11-13', false, null)]);
     expect((await alt.laufendeSession())!.session.datum, '2026-11-13');
+  });
+
+  // [Änderung M2] I-31: Umstellung 3 → 4 (Handy), bisherige Daten ohne Zeit
+  test('Umstellung Version 3 → 4: Sätze ohne Zeitpunkt, keine Abschnitte',
+      () async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    addTearDown(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = false);
+    final alt = Datenbank(NativeDatabase.memory(setup: (raw) {
+      for (final sql in _v1) {
+        raw.execute(sql);
+      }
+      raw.execute('ALTER TABLE "sessions" ADD COLUMN "abgeschlossen" INTEGER '
+          'NOT NULL DEFAULT 1 CHECK ("abgeschlossen" IN (0, 1))');
+      raw.execute('ALTER TABLE "sessions" ADD COLUMN "app_version" TEXT NULL');
+      raw.execute("INSERT INTO standorte (name) VALUES ('Nordstadt')");
+      raw.execute("INSERT INTO geraete (standort_id, kuerzel, einheit) VALUES (1, 'A2', 'kg')");
+      raw.execute("INSERT INTO sessions (datum, standort_id, app_version) "
+          "VALUES ('2026-11-26', 1, '0.2.13')");
+      raw.execute("INSERT INTO saetze (session_id, geraet_id, satz_nr, wiederholungen, "
+          "eingabewert, eingabeeinheit, gewicht_kg) VALUES (1, 1, 1, 15, 80, 'kg', 80)");
+      raw.execute('PRAGMA user_version = 3');
+    }));
+    addTearDown(alt.close);
+
+    final satz = await alt.select(alt.saetze).getSingle();
+    expect(satz.zeitpunkt, isNull);
+    expect(satz.gewichtKg, 80);
+    expect(await alt.select(alt.sessionAbschnitte).get(), isEmpty);
+    expect((await alt.select(alt.sessions).getSingle()).appVersion, '0.2.13');
+    final version = await alt.customSelect('PRAGMA user_version').getSingle();
+    expect(version.read<int>('user_version'), 4);
   });
 }

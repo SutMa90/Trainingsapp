@@ -4,6 +4,7 @@
 import 'package:drift/drift.dart';
 
 import 'datenbank.dart';
+import 'session_logik.dart' show zeitText;
 
 /// Vorbefüllung des Erfassungsbildschirms für ein Gerät (und ggf. eine Seite).
 class Vorbefuellung {
@@ -182,6 +183,7 @@ extension SatzLogik on Datenbank {
     required double eingabewert,
     required Einheit einheit,
     String? notiz,
+    DateTime? jetzt,
   }) async {
     if (wiederholungen <= 0) {
       throw ArgumentError('Wiederholungen müssen grösser als 0 sein.');
@@ -219,6 +221,8 @@ extension SatzLogik on Datenbank {
         eingabeeinheit: einheit,
         gewichtKg: kg,
         notiz: Value(text == null || text.isEmpty ? null : text),
+        // [Änderung M2] I-31: Zeitpunkt der Erfassung
+        zeitpunkt: Value(zeitText(jetzt ?? DateTime.now())),
       ));
       if (g.einheit != einheit) {
         await (update(geraete)..where((x) => x.id.equals(geraetId)))
@@ -307,7 +311,10 @@ extension SatzLogik on Datenbank {
   /// „Wie letztes Mal“: speichert alle Sätze vom letzten Mal an diesem Gerät
   /// (Wdh, Eingabewert, Eingabeeinheit, Seite; ohne Notiz). Nur solange es
   /// heute an diesem Gerät noch keinen Satz gibt. Gibt die neuen ids zurück.
-  Future<List<int>> wieLetztesMal(int sessionId, int geraetId) {
+  /// [Änderung M2] I-31: alle übernommenen Sätze bekommen den Zeitpunkt des
+  /// Tipps (Nutzerentscheid 29.11.2026).
+  Future<List<int>> wieLetztesMal(int sessionId, int geraetId, {DateTime? jetzt}) {
+    final zeit = jetzt ?? DateTime.now();
     return transaction(() async {
       final heute = await (select(saetze)
             ..where((s) => s.sessionId.equals(sessionId) & s.geraetId.equals(geraetId)))
@@ -329,6 +336,7 @@ extension SatzLogik on Datenbank {
           wiederholungen: s.wiederholungen,
           eingabewert: s.eingabewert,
           einheit: s.eingabeeinheit,
+          jetzt: zeit,
         ));
       }
       return ids;

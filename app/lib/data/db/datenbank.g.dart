@@ -1847,6 +1847,21 @@ class $SaetzeTable extends Saetze with TableInfo<$SaetzeTable, Satz> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _zeitpunktMeta = const VerificationMeta(
+    'zeitpunkt',
+  );
+  @override
+  late final GeneratedColumn<String> zeitpunkt = GeneratedColumn<String>(
+    'zeitpunkt',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 19,
+      maxTextLength: 19,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1859,6 +1874,7 @@ class $SaetzeTable extends Saetze with TableInfo<$SaetzeTable, Satz> {
     eingabeeinheit,
     gewichtKg,
     notiz,
+    zeitpunkt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1935,6 +1951,12 @@ class $SaetzeTable extends Saetze with TableInfo<$SaetzeTable, Satz> {
         notiz.isAcceptableOrUnknown(data['notiz']!, _notizMeta),
       );
     }
+    if (data.containsKey('zeitpunkt')) {
+      context.handle(
+        _zeitpunktMeta,
+        zeitpunkt.isAcceptableOrUnknown(data['zeitpunkt']!, _zeitpunktMeta),
+      );
+    }
     return context;
   }
 
@@ -1988,6 +2010,10 @@ class $SaetzeTable extends Saetze with TableInfo<$SaetzeTable, Satz> {
         DriftSqlType.string,
         data['${effectivePrefix}notiz'],
       ),
+      zeitpunkt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}zeitpunkt'],
+      ),
     );
   }
 
@@ -2025,6 +2051,11 @@ class Satz extends DataClass implements Insertable<Satz> {
   /// Effektives Gewicht in kg (berechnet, bei assistiert: Körpergewicht − Eingabe).
   final double gewichtKg;
   final String? notiz;
+
+  /// [Änderung M2] I-31, Datenbank-Version 4: Zeitpunkt der Erfassung,
+  /// Ortszeit `JJJJ-MM-TT HH:MM:SS`. Leer bei alten und importierten Sätzen;
+  /// „Satz bearbeiten“ behält ihn.
+  final String? zeitpunkt;
   const Satz({
     required this.id,
     required this.sessionId,
@@ -2036,6 +2067,7 @@ class Satz extends DataClass implements Insertable<Satz> {
     required this.eingabeeinheit,
     required this.gewichtKg,
     this.notiz,
+    this.zeitpunkt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2060,6 +2092,9 @@ class Satz extends DataClass implements Insertable<Satz> {
     if (!nullToAbsent || notiz != null) {
       map['notiz'] = Variable<String>(notiz);
     }
+    if (!nullToAbsent || zeitpunkt != null) {
+      map['zeitpunkt'] = Variable<String>(zeitpunkt);
+    }
     return map;
   }
 
@@ -2079,6 +2114,9 @@ class Satz extends DataClass implements Insertable<Satz> {
       notiz: notiz == null && nullToAbsent
           ? const Value.absent()
           : Value(notiz),
+      zeitpunkt: zeitpunkt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(zeitpunkt),
     );
   }
 
@@ -2102,6 +2140,7 @@ class Satz extends DataClass implements Insertable<Satz> {
       ),
       gewichtKg: serializer.fromJson<double>(json['gewichtKg']),
       notiz: serializer.fromJson<String?>(json['notiz']),
+      zeitpunkt: serializer.fromJson<String?>(json['zeitpunkt']),
     );
   }
   @override
@@ -2122,6 +2161,7 @@ class Satz extends DataClass implements Insertable<Satz> {
       ),
       'gewichtKg': serializer.toJson<double>(gewichtKg),
       'notiz': serializer.toJson<String?>(notiz),
+      'zeitpunkt': serializer.toJson<String?>(zeitpunkt),
     };
   }
 
@@ -2136,6 +2176,7 @@ class Satz extends DataClass implements Insertable<Satz> {
     Einheit? eingabeeinheit,
     double? gewichtKg,
     Value<String?> notiz = const Value.absent(),
+    Value<String?> zeitpunkt = const Value.absent(),
   }) => Satz(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -2147,6 +2188,7 @@ class Satz extends DataClass implements Insertable<Satz> {
     eingabeeinheit: eingabeeinheit ?? this.eingabeeinheit,
     gewichtKg: gewichtKg ?? this.gewichtKg,
     notiz: notiz.present ? notiz.value : this.notiz,
+    zeitpunkt: zeitpunkt.present ? zeitpunkt.value : this.zeitpunkt,
   );
   Satz copyWithCompanion(SaetzeCompanion data) {
     return Satz(
@@ -2166,6 +2208,7 @@ class Satz extends DataClass implements Insertable<Satz> {
           : this.eingabeeinheit,
       gewichtKg: data.gewichtKg.present ? data.gewichtKg.value : this.gewichtKg,
       notiz: data.notiz.present ? data.notiz.value : this.notiz,
+      zeitpunkt: data.zeitpunkt.present ? data.zeitpunkt.value : this.zeitpunkt,
     );
   }
 
@@ -2181,7 +2224,8 @@ class Satz extends DataClass implements Insertable<Satz> {
           ..write('eingabewert: $eingabewert, ')
           ..write('eingabeeinheit: $eingabeeinheit, ')
           ..write('gewichtKg: $gewichtKg, ')
-          ..write('notiz: $notiz')
+          ..write('notiz: $notiz, ')
+          ..write('zeitpunkt: $zeitpunkt')
           ..write(')'))
         .toString();
   }
@@ -2198,6 +2242,7 @@ class Satz extends DataClass implements Insertable<Satz> {
     eingabeeinheit,
     gewichtKg,
     notiz,
+    zeitpunkt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2212,7 +2257,8 @@ class Satz extends DataClass implements Insertable<Satz> {
           other.eingabewert == this.eingabewert &&
           other.eingabeeinheit == this.eingabeeinheit &&
           other.gewichtKg == this.gewichtKg &&
-          other.notiz == this.notiz);
+          other.notiz == this.notiz &&
+          other.zeitpunkt == this.zeitpunkt);
 }
 
 class SaetzeCompanion extends UpdateCompanion<Satz> {
@@ -2226,6 +2272,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
   final Value<Einheit> eingabeeinheit;
   final Value<double> gewichtKg;
   final Value<String?> notiz;
+  final Value<String?> zeitpunkt;
   const SaetzeCompanion({
     this.id = const Value.absent(),
     this.sessionId = const Value.absent(),
@@ -2237,6 +2284,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
     this.eingabeeinheit = const Value.absent(),
     this.gewichtKg = const Value.absent(),
     this.notiz = const Value.absent(),
+    this.zeitpunkt = const Value.absent(),
   });
   SaetzeCompanion.insert({
     this.id = const Value.absent(),
@@ -2249,6 +2297,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
     required Einheit eingabeeinheit,
     required double gewichtKg,
     this.notiz = const Value.absent(),
+    this.zeitpunkt = const Value.absent(),
   }) : sessionId = Value(sessionId),
        geraetId = Value(geraetId),
        satzNr = Value(satzNr),
@@ -2267,6 +2316,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
     Expression<String>? eingabeeinheit,
     Expression<double>? gewichtKg,
     Expression<String>? notiz,
+    Expression<String>? zeitpunkt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2279,6 +2329,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
       if (eingabeeinheit != null) 'eingabeeinheit': eingabeeinheit,
       if (gewichtKg != null) 'gewicht_kg': gewichtKg,
       if (notiz != null) 'notiz': notiz,
+      if (zeitpunkt != null) 'zeitpunkt': zeitpunkt,
     });
   }
 
@@ -2293,6 +2344,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
     Value<Einheit>? eingabeeinheit,
     Value<double>? gewichtKg,
     Value<String?>? notiz,
+    Value<String?>? zeitpunkt,
   }) {
     return SaetzeCompanion(
       id: id ?? this.id,
@@ -2305,6 +2357,7 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
       eingabeeinheit: eingabeeinheit ?? this.eingabeeinheit,
       gewichtKg: gewichtKg ?? this.gewichtKg,
       notiz: notiz ?? this.notiz,
+      zeitpunkt: zeitpunkt ?? this.zeitpunkt,
     );
   }
 
@@ -2345,6 +2398,9 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
     if (notiz.present) {
       map['notiz'] = Variable<String>(notiz.value);
     }
+    if (zeitpunkt.present) {
+      map['zeitpunkt'] = Variable<String>(zeitpunkt.value);
+    }
     return map;
   }
 
@@ -2360,7 +2416,421 @@ class SaetzeCompanion extends UpdateCompanion<Satz> {
           ..write('eingabewert: $eingabewert, ')
           ..write('eingabeeinheit: $eingabeeinheit, ')
           ..write('gewichtKg: $gewichtKg, ')
-          ..write('notiz: $notiz')
+          ..write('notiz: $notiz, ')
+          ..write('zeitpunkt: $zeitpunkt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SessionAbschnitteTable extends SessionAbschnitte
+    with TableInfo<$SessionAbschnitteTable, SessionAbschnitt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SessionAbschnitteTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<int> sessionId = GeneratedColumn<int>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sessions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nrMeta = const VerificationMeta('nr');
+  @override
+  late final GeneratedColumn<int> nr = GeneratedColumn<int>(
+    'nr',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startMeta = const VerificationMeta('start');
+  @override
+  late final GeneratedColumn<String> start = GeneratedColumn<String>(
+    'start',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 19,
+      maxTextLength: 19,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endeMeta = const VerificationMeta('ende');
+  @override
+  late final GeneratedColumn<String> ende = GeneratedColumn<String>(
+    'ende',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 19,
+      maxTextLength: 19,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _automatischMeta = const VerificationMeta(
+    'automatisch',
+  );
+  @override
+  late final GeneratedColumn<bool> automatisch = GeneratedColumn<bool>(
+    'automatisch',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("automatisch" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    nr,
+    start,
+    ende,
+    automatisch,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'session_abschnitte';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SessionAbschnitt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('nr')) {
+      context.handle(_nrMeta, nr.isAcceptableOrUnknown(data['nr']!, _nrMeta));
+    } else if (isInserting) {
+      context.missing(_nrMeta);
+    }
+    if (data.containsKey('start')) {
+      context.handle(
+        _startMeta,
+        start.isAcceptableOrUnknown(data['start']!, _startMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startMeta);
+    }
+    if (data.containsKey('ende')) {
+      context.handle(
+        _endeMeta,
+        ende.isAcceptableOrUnknown(data['ende']!, _endeMeta),
+      );
+    }
+    if (data.containsKey('automatisch')) {
+      context.handle(
+        _automatischMeta,
+        automatisch.isAcceptableOrUnknown(
+          data['automatisch']!,
+          _automatischMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SessionAbschnitt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SessionAbschnitt(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_id'],
+      )!,
+      nr: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nr'],
+      )!,
+      start: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start'],
+      )!,
+      ende: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ende'],
+      ),
+      automatisch: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}automatisch'],
+      )!,
+    );
+  }
+
+  @override
+  $SessionAbschnitteTable createAlias(String alias) {
+    return $SessionAbschnitteTable(attachedDatabase, alias);
+  }
+}
+
+class SessionAbschnitt extends DataClass
+    implements Insertable<SessionAbschnitt> {
+  final int id;
+  final int sessionId;
+
+  /// 1, 2, … in der Reihenfolge der Abschnitte.
+  final int nr;
+
+  /// Ortszeit als Text `JJJJ-MM-TT HH:MM:SS`.
+  final String start;
+  final String? ende;
+
+  /// true = beim Tageswechsel automatisch beendet; Ende = letzter Satz.
+  final bool automatisch;
+  const SessionAbschnitt({
+    required this.id,
+    required this.sessionId,
+    required this.nr,
+    required this.start,
+    this.ende,
+    required this.automatisch,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['session_id'] = Variable<int>(sessionId);
+    map['nr'] = Variable<int>(nr);
+    map['start'] = Variable<String>(start);
+    if (!nullToAbsent || ende != null) {
+      map['ende'] = Variable<String>(ende);
+    }
+    map['automatisch'] = Variable<bool>(automatisch);
+    return map;
+  }
+
+  SessionAbschnitteCompanion toCompanion(bool nullToAbsent) {
+    return SessionAbschnitteCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      nr: Value(nr),
+      start: Value(start),
+      ende: ende == null && nullToAbsent ? const Value.absent() : Value(ende),
+      automatisch: Value(automatisch),
+    );
+  }
+
+  factory SessionAbschnitt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SessionAbschnitt(
+      id: serializer.fromJson<int>(json['id']),
+      sessionId: serializer.fromJson<int>(json['sessionId']),
+      nr: serializer.fromJson<int>(json['nr']),
+      start: serializer.fromJson<String>(json['start']),
+      ende: serializer.fromJson<String?>(json['ende']),
+      automatisch: serializer.fromJson<bool>(json['automatisch']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'sessionId': serializer.toJson<int>(sessionId),
+      'nr': serializer.toJson<int>(nr),
+      'start': serializer.toJson<String>(start),
+      'ende': serializer.toJson<String?>(ende),
+      'automatisch': serializer.toJson<bool>(automatisch),
+    };
+  }
+
+  SessionAbschnitt copyWith({
+    int? id,
+    int? sessionId,
+    int? nr,
+    String? start,
+    Value<String?> ende = const Value.absent(),
+    bool? automatisch,
+  }) => SessionAbschnitt(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    nr: nr ?? this.nr,
+    start: start ?? this.start,
+    ende: ende.present ? ende.value : this.ende,
+    automatisch: automatisch ?? this.automatisch,
+  );
+  SessionAbschnitt copyWithCompanion(SessionAbschnitteCompanion data) {
+    return SessionAbschnitt(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      nr: data.nr.present ? data.nr.value : this.nr,
+      start: data.start.present ? data.start.value : this.start,
+      ende: data.ende.present ? data.ende.value : this.ende,
+      automatisch: data.automatisch.present
+          ? data.automatisch.value
+          : this.automatisch,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionAbschnitt(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('nr: $nr, ')
+          ..write('start: $start, ')
+          ..write('ende: $ende, ')
+          ..write('automatisch: $automatisch')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, sessionId, nr, start, ende, automatisch);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SessionAbschnitt &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.nr == this.nr &&
+          other.start == this.start &&
+          other.ende == this.ende &&
+          other.automatisch == this.automatisch);
+}
+
+class SessionAbschnitteCompanion extends UpdateCompanion<SessionAbschnitt> {
+  final Value<int> id;
+  final Value<int> sessionId;
+  final Value<int> nr;
+  final Value<String> start;
+  final Value<String?> ende;
+  final Value<bool> automatisch;
+  const SessionAbschnitteCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.nr = const Value.absent(),
+    this.start = const Value.absent(),
+    this.ende = const Value.absent(),
+    this.automatisch = const Value.absent(),
+  });
+  SessionAbschnitteCompanion.insert({
+    this.id = const Value.absent(),
+    required int sessionId,
+    required int nr,
+    required String start,
+    this.ende = const Value.absent(),
+    this.automatisch = const Value.absent(),
+  }) : sessionId = Value(sessionId),
+       nr = Value(nr),
+       start = Value(start);
+  static Insertable<SessionAbschnitt> custom({
+    Expression<int>? id,
+    Expression<int>? sessionId,
+    Expression<int>? nr,
+    Expression<String>? start,
+    Expression<String>? ende,
+    Expression<bool>? automatisch,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (nr != null) 'nr': nr,
+      if (start != null) 'start': start,
+      if (ende != null) 'ende': ende,
+      if (automatisch != null) 'automatisch': automatisch,
+    });
+  }
+
+  SessionAbschnitteCompanion copyWith({
+    Value<int>? id,
+    Value<int>? sessionId,
+    Value<int>? nr,
+    Value<String>? start,
+    Value<String?>? ende,
+    Value<bool>? automatisch,
+  }) {
+    return SessionAbschnitteCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      nr: nr ?? this.nr,
+      start: start ?? this.start,
+      ende: ende ?? this.ende,
+      automatisch: automatisch ?? this.automatisch,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<int>(sessionId.value);
+    }
+    if (nr.present) {
+      map['nr'] = Variable<int>(nr.value);
+    }
+    if (start.present) {
+      map['start'] = Variable<String>(start.value);
+    }
+    if (ende.present) {
+      map['ende'] = Variable<String>(ende.value);
+    }
+    if (automatisch.present) {
+      map['automatisch'] = Variable<bool>(automatisch.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SessionAbschnitteCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('nr: $nr, ')
+          ..write('start: $start, ')
+          ..write('ende: $ende, ')
+          ..write('automatisch: $automatisch')
           ..write(')'))
         .toString();
   }
@@ -2374,6 +2844,8 @@ abstract class _$Datenbank extends GeneratedDatabase {
   late final $GeraeteTable geraete = $GeraeteTable(this);
   late final $SessionsTable sessions = $SessionsTable(this);
   late final $SaetzeTable saetze = $SaetzeTable(this);
+  late final $SessionAbschnitteTable sessionAbschnitte =
+      $SessionAbschnitteTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2384,6 +2856,7 @@ abstract class _$Datenbank extends GeneratedDatabase {
     geraete,
     sessions,
     saetze,
+    sessionAbschnitte,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2393,6 +2866,13 @@ abstract class _$Datenbank extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('saetze', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sessions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('session_abschnitte', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3718,6 +4198,26 @@ final class $$SessionsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SessionAbschnitteTable, List<SessionAbschnitt>>
+  _sessionAbschnitteRefsTable(_$Datenbank db) => MultiTypedResultKey.fromTable(
+    db.sessionAbschnitte,
+    aliasName: 'sessions__id__session_abschnitte__session_id',
+  );
+
+  $$SessionAbschnitteTableProcessedTableManager get sessionAbschnitteRefs {
+    final manager = $$SessionAbschnitteTableTableManager(
+      $_db,
+      $_db.sessionAbschnitte,
+    ).filter((f) => f.sessionId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _sessionAbschnitteRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$SessionsTableFilterComposer
@@ -3793,6 +4293,31 @@ class $$SessionsTableFilterComposer
           }) => $$SaetzeTableFilterComposer(
             $db: $db,
             $table: $db.saetze,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> sessionAbschnitteRefs(
+    Expression<bool> Function($$SessionAbschnitteTableFilterComposer f) f,
+  ) {
+    final $$SessionAbschnitteTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sessionAbschnitte,
+      getReferencedColumn: (t) => t.sessionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionAbschnitteTableFilterComposer(
+            $db: $db,
+            $table: $db.sessionAbschnitte,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3938,6 +4463,32 @@ class $$SessionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> sessionAbschnitteRefs<T extends Object>(
+    Expression<T> Function($$SessionAbschnitteTableAnnotationComposer a) f,
+  ) {
+    final $$SessionAbschnitteTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.sessionAbschnitte,
+          getReferencedColumn: (t) => t.sessionId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SessionAbschnitteTableAnnotationComposer(
+                $db: $db,
+                $table: $db.sessionAbschnitte,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SessionsTableTableManager
@@ -3953,7 +4504,11 @@ class $$SessionsTableTableManager
           $$SessionsTableUpdateCompanionBuilder,
           (TrainingsSession, $$SessionsTableReferences),
           TrainingsSession,
-          PrefetchHooks Function({bool standortId, bool saetzeRefs})
+          PrefetchHooks Function({
+            bool standortId,
+            bool saetzeRefs,
+            bool sessionAbschnitteRefs,
+          })
         > {
   $$SessionsTableTableManager(_$Datenbank db, $SessionsTable table)
     : super(
@@ -4006,64 +4561,96 @@ class $$SessionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({standortId = false, saetzeRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (saetzeRefs) db.saetze],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (standortId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.standortId,
-                                referencedTable: $$SessionsTableReferences
-                                    ._standortIdTable(db),
-                                referencedColumn: $$SessionsTableReferences
-                                    ._standortIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                standortId = false,
+                saetzeRefs = false,
+                sessionAbschnitteRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (saetzeRefs) db.saetze,
+                    if (sessionAbschnitteRefs) db.sessionAbschnitte,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (standortId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.standortId,
+                                    referencedTable: $$SessionsTableReferences
+                                        ._standortIdTable(db),
+                                    referencedColumn: $$SessionsTableReferences
+                                        ._standortIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (saetzeRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TrainingsSession,
+                          $SessionsTable,
+                          Satz,
+                          $SaetzeTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionsTableReferences
+                              ._saetzeRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).saetzeRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                      if (sessionAbschnitteRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TrainingsSession,
+                          $SessionsTable,
+                          SessionAbschnitt,
+                          $SessionAbschnitteTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessionsTableReferences
+                              ._sessionAbschnitteRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sessionAbschnitteRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'session_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (saetzeRefs)
-                    await $_getPrefetchedDataByColumns<
-                      TrainingsSession,
-                      $SessionsTable,
-                      Satz,
-                      $SaetzeTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SessionsTableReferences
-                          ._saetzeRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$SessionsTableReferences(db, table, p0).saetzeRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'session_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4080,7 +4667,11 @@ typedef $$SessionsTableProcessedTableManager =
       $$SessionsTableUpdateCompanionBuilder,
       (TrainingsSession, $$SessionsTableReferences),
       TrainingsSession,
-      PrefetchHooks Function({bool standortId, bool saetzeRefs})
+      PrefetchHooks Function({
+        bool standortId,
+        bool saetzeRefs,
+        bool sessionAbschnitteRefs,
+      })
     >;
 typedef $$SaetzeTableCreateCompanionBuilder =
     SaetzeCompanion Function({
@@ -4094,6 +4685,7 @@ typedef $$SaetzeTableCreateCompanionBuilder =
       required Einheit eingabeeinheit,
       required double gewichtKg,
       Value<String?> notiz,
+      Value<String?> zeitpunkt,
     });
 typedef $$SaetzeTableUpdateCompanionBuilder =
     SaetzeCompanion Function({
@@ -4107,6 +4699,7 @@ typedef $$SaetzeTableUpdateCompanionBuilder =
       Value<Einheit> eingabeeinheit,
       Value<double> gewichtKg,
       Value<String?> notiz,
+      Value<String?> zeitpunkt,
     });
 
 final class $$SaetzeTableReferences
@@ -4195,6 +4788,11 @@ class $$SaetzeTableFilterComposer extends Composer<_$Datenbank, $SaetzeTable> {
 
   ColumnFilters<String> get notiz => $composableBuilder(
     column: $table.notiz,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get zeitpunkt => $composableBuilder(
+    column: $table.zeitpunkt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4294,6 +4892,11 @@ class $$SaetzeTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get zeitpunkt => $composableBuilder(
+    column: $table.zeitpunkt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$SessionsTableOrderingComposer get sessionId {
     final $$SessionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4381,6 +4984,9 @@ class $$SaetzeTableAnnotationComposer
   GeneratedColumn<String> get notiz =>
       $composableBuilder(column: $table.notiz, builder: (column) => column);
 
+  GeneratedColumn<String> get zeitpunkt =>
+      $composableBuilder(column: $table.zeitpunkt, builder: (column) => column);
+
   $$SessionsTableAnnotationComposer get sessionId {
     final $$SessionsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -4466,6 +5072,7 @@ class $$SaetzeTableTableManager
                 Value<Einheit> eingabeeinheit = const Value.absent(),
                 Value<double> gewichtKg = const Value.absent(),
                 Value<String?> notiz = const Value.absent(),
+                Value<String?> zeitpunkt = const Value.absent(),
               }) => SaetzeCompanion(
                 id: id,
                 sessionId: sessionId,
@@ -4477,6 +5084,7 @@ class $$SaetzeTableTableManager
                 eingabeeinheit: eingabeeinheit,
                 gewichtKg: gewichtKg,
                 notiz: notiz,
+                zeitpunkt: zeitpunkt,
               ),
           createCompanionCallback:
               ({
@@ -4490,6 +5098,7 @@ class $$SaetzeTableTableManager
                 required Einheit eingabeeinheit,
                 required double gewichtKg,
                 Value<String?> notiz = const Value.absent(),
+                Value<String?> zeitpunkt = const Value.absent(),
               }) => SaetzeCompanion.insert(
                 id: id,
                 sessionId: sessionId,
@@ -4501,6 +5110,7 @@ class $$SaetzeTableTableManager
                 eingabeeinheit: eingabeeinheit,
                 gewichtKg: gewichtKg,
                 notiz: notiz,
+                zeitpunkt: zeitpunkt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -4582,6 +5192,350 @@ typedef $$SaetzeTableProcessedTableManager =
       Satz,
       PrefetchHooks Function({bool sessionId, bool geraetId})
     >;
+typedef $$SessionAbschnitteTableCreateCompanionBuilder =
+    SessionAbschnitteCompanion Function({
+      Value<int> id,
+      required int sessionId,
+      required int nr,
+      required String start,
+      Value<String?> ende,
+      Value<bool> automatisch,
+    });
+typedef $$SessionAbschnitteTableUpdateCompanionBuilder =
+    SessionAbschnitteCompanion Function({
+      Value<int> id,
+      Value<int> sessionId,
+      Value<int> nr,
+      Value<String> start,
+      Value<String?> ende,
+      Value<bool> automatisch,
+    });
+
+final class $$SessionAbschnitteTableReferences
+    extends
+        BaseReferences<_$Datenbank, $SessionAbschnitteTable, SessionAbschnitt> {
+  $$SessionAbschnitteTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SessionsTable _sessionIdTable(_$Datenbank db) =>
+      db.sessions.createAlias('session_abschnitte__session_id__sessions__id');
+
+  $$SessionsTableProcessedTableManager get sessionId {
+    final $_column = $_itemColumn<int>('session_id')!;
+
+    final manager = $$SessionsTableTableManager(
+      $_db,
+      $_db.sessions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SessionAbschnitteTableFilterComposer
+    extends Composer<_$Datenbank, $SessionAbschnitteTable> {
+  $$SessionAbschnitteTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nr => $composableBuilder(
+    column: $table.nr,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get start => $composableBuilder(
+    column: $table.start,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ende => $composableBuilder(
+    column: $table.ende,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get automatisch => $composableBuilder(
+    column: $table.automatisch,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessionsTableFilterComposer get sessionId {
+    final $$SessionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsTableFilterComposer(
+            $db: $db,
+            $table: $db.sessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionAbschnitteTableOrderingComposer
+    extends Composer<_$Datenbank, $SessionAbschnitteTable> {
+  $$SessionAbschnitteTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nr => $composableBuilder(
+    column: $table.nr,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get start => $composableBuilder(
+    column: $table.start,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ende => $composableBuilder(
+    column: $table.ende,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get automatisch => $composableBuilder(
+    column: $table.automatisch,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessionsTableOrderingComposer get sessionId {
+    final $$SessionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionAbschnitteTableAnnotationComposer
+    extends Composer<_$Datenbank, $SessionAbschnitteTable> {
+  $$SessionAbschnitteTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get nr =>
+      $composableBuilder(column: $table.nr, builder: (column) => column);
+
+  GeneratedColumn<String> get start =>
+      $composableBuilder(column: $table.start, builder: (column) => column);
+
+  GeneratedColumn<String> get ende =>
+      $composableBuilder(column: $table.ende, builder: (column) => column);
+
+  GeneratedColumn<bool> get automatisch => $composableBuilder(
+    column: $table.automatisch,
+    builder: (column) => column,
+  );
+
+  $$SessionsTableAnnotationComposer get sessionId {
+    final $$SessionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessionId,
+      referencedTable: $db.sessions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SessionAbschnitteTableTableManager
+    extends
+        RootTableManager<
+          _$Datenbank,
+          $SessionAbschnitteTable,
+          SessionAbschnitt,
+          $$SessionAbschnitteTableFilterComposer,
+          $$SessionAbschnitteTableOrderingComposer,
+          $$SessionAbschnitteTableAnnotationComposer,
+          $$SessionAbschnitteTableCreateCompanionBuilder,
+          $$SessionAbschnitteTableUpdateCompanionBuilder,
+          (SessionAbschnitt, $$SessionAbschnitteTableReferences),
+          SessionAbschnitt,
+          PrefetchHooks Function({bool sessionId})
+        > {
+  $$SessionAbschnitteTableTableManager(
+    _$Datenbank db,
+    $SessionAbschnitteTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SessionAbschnitteTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SessionAbschnitteTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SessionAbschnitteTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> sessionId = const Value.absent(),
+                Value<int> nr = const Value.absent(),
+                Value<String> start = const Value.absent(),
+                Value<String?> ende = const Value.absent(),
+                Value<bool> automatisch = const Value.absent(),
+              }) => SessionAbschnitteCompanion(
+                id: id,
+                sessionId: sessionId,
+                nr: nr,
+                start: start,
+                ende: ende,
+                automatisch: automatisch,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int sessionId,
+                required int nr,
+                required String start,
+                Value<String?> ende = const Value.absent(),
+                Value<bool> automatisch = const Value.absent(),
+              }) => SessionAbschnitteCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                nr: nr,
+                start: start,
+                ende: ende,
+                automatisch: automatisch,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SessionAbschnitteTable, SessionAbschnitt>(table),
+                  $$SessionAbschnitteTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessionId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessionId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.sessionId,
+                                referencedTable:
+                                    $$SessionAbschnitteTableReferences
+                                        ._sessionIdTable(db),
+                                referencedColumn:
+                                    $$SessionAbschnitteTableReferences
+                                        ._sessionIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SessionAbschnitteTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Datenbank,
+      $SessionAbschnitteTable,
+      SessionAbschnitt,
+      $$SessionAbschnitteTableFilterComposer,
+      $$SessionAbschnitteTableOrderingComposer,
+      $$SessionAbschnitteTableAnnotationComposer,
+      $$SessionAbschnitteTableCreateCompanionBuilder,
+      $$SessionAbschnitteTableUpdateCompanionBuilder,
+      (SessionAbschnitt, $$SessionAbschnitteTableReferences),
+      SessionAbschnitt,
+      PrefetchHooks Function({bool sessionId})
+    >;
 
 class $DatenbankManager {
   final _$Datenbank _db;
@@ -4596,4 +5550,6 @@ class $DatenbankManager {
       $$SessionsTableTableManager(_db, _db.sessions);
   $$SaetzeTableTableManager get saetze =>
       $$SaetzeTableTableManager(_db, _db.saetze);
+  $$SessionAbschnitteTableTableManager get sessionAbschnitte =>
+      $$SessionAbschnitteTableTableManager(_db, _db.sessionAbschnitte);
 }
