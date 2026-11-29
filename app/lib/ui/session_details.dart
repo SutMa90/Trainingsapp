@@ -5,6 +5,7 @@ import '../data/db/session_logik.dart';
 import 'format.dart';
 import 'laufende_session.dart';
 import 'satz_bearbeiten.dart';
+import 'zeit_anzeige.dart';
 import 'session_loeschen.dart';
 
 /// Liste der Sätze einer Session (M1, Variante a).
@@ -28,7 +29,11 @@ class SessionDetails extends StatelessWidget {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await db.nimmSessionWiederAuf(uebersicht.session.id, isoDatum(jetzt()));
+      await db.nimmSessionWiederAuf(
+        uebersicht.session.id,
+        isoDatum(jetzt()),
+        jetzt: jetzt(),
+      );
       navigator.pushReplacement(
         MaterialPageRoute(
           builder: (_) => LaufendeSessionSeite(
@@ -91,56 +96,77 @@ class SessionDetails extends StatelessWidget {
               ),
             )
           : null,
-      body: StreamBuilder<List<SatzMitGeraet>>(
-        stream: db.beobachteSaetzeDerSession(s.id),
-        builder: (context, snap) {
-          if (snap.hasError) {
-            return Center(child: Text('Fehler beim Laden: ${snap.error}'));
-          }
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final saetze = snap.data!;
-          return ListView.separated(
-            itemCount: saetze.length + 1,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              if (i == 0) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Text(
-                    '${saetze.length} Sätze'
-                    '${kw != null ? ' · Körpergewicht ${formatZahl(kw)} kg' : ''}'
-                    ' · App ${versionText(s)}'
-                    '${vonHeute ? ' · Satz antippen zum Korrigieren' : ''}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
+      body: StreamBuilder<List<SessionAbschnitt>>(
+        // [Änderung M2] I-31: Abschnitte mit Start/Ende, Dauer, Uhrzeit pro Satz
+        stream: db.beobachteAbschnitteDerSession(s.id),
+        builder: (context, aSnap) => StreamBuilder<List<SatzMitGeraet>>(
+          stream: db.beobachteSaetzeDerSession(s.id),
+          builder: (context, snap) {
+            final abschnitte = aSnap.data ?? const <SessionAbschnitt>[];
+            if (snap.hasError) {
+              return Center(child: Text('Fehler beim Laden: ${snap.error}'));
+            }
+            if (!snap.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final saetze = snap.data!;
+            final zeiten = zeitAnzeige([
+              for (final e in saetze) e.satz,
+            ], abschnitte);
+            final dauer = dauerDerAbschnitte(abschnitte);
+            return ListView.separated(
+              itemCount: saetze.length + 1,
+              separatorBuilder: (_, _) => const Divider(height: 1),
+              itemBuilder: (context, i) {
+                if (i == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Text(
+                      '${saetze.length} Sätze'
+                      '${kw != null ? ' · Körpergewicht ${formatZahl(kw)} kg' : ''}'
+                      ' · App ${versionText(s)}'
+                      '${vonHeute ? ' · Satz antippen zum Korrigieren' : ''}'
+                      '${dauer == null ? '' : '\nDauer ${formatDauer(dauer)}'}'
+                      '${abschnitte.map((a) => '\n${abschnittText(a)}').join()}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  );
+                }
+                final e = saetze[i - 1];
+                return SatzZeile(
+                  eintrag: e,
+                  zeit: zeiten[e.satz.id],
+                  onTap: vonHeute
+                      ? () => zeigeSatzBearbeiten(
+                          context,
+                          db: db,
+                          satzId: e.satz.id,
+                          heute: heute,
+                        )
+                      : null,
                 );
-              }
-              final e = saetze[i - 1];
-              return SatzZeile(
-                eintrag: e,
-                onTap: vonHeute
-                    ? () => zeigeSatzBearbeiten(
-                        context,
-                        db: db,
-                        satzId: e.satz.id,
-                        heute: heute,
-                      )
-                    : null,
-              );
-            },
-          );
-        },
+              },
+            );
+          },
+        ),
       ),
     );
   }
 }
 
+/// [Änderung M2] I-31: „Abschnitt 1: 18:00–18:40“, „… (automatisch beendet)“.
+String abschnittText(SessionAbschnitt a) =>
+    'Abschnitt ${a.nr}: ${formatUhrzeit(a.start)}–'
+    '${a.ende == null ? 'läuft' : formatUhrzeit(a.ende!)}'
+    '${a.automatisch ? ' (automatisch beendet)' : ''}';
+
 class SatzZeile extends StatelessWidget {
-  const SatzZeile({super.key, required this.eintrag, this.onTap});
+  const SatzZeile({super.key, required this.eintrag, this.onTap, this.zeit});
 
   final SatzMitGeraet eintrag;
+
+  /// [Änderung M2] I-31: Uhrzeit und Pause, z. B. „18:42 · +2:15“.
+  final String? zeit;
 
   /// WP2.4: Antippen öffnet „Satz bearbeiten“ (nur Sätze von heute).
   final VoidCallback? onTap;
@@ -183,6 +209,8 @@ class SatzZeile extends StatelessWidget {
                       g.funktion!,
                       style: text.bodySmall?.copyWith(color: grau),
                     ),
+                  if (zeit != null)
+                    Text(zeit!, style: text.bodySmall?.copyWith(color: grau)),
                   if (g.assistiert)
                     Text(
                       'assistiert',

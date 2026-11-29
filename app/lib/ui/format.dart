@@ -24,3 +24,24 @@ double? leseZahl(String text) {
   if (t.isEmpty) return null;
   return double.tryParse(t);
 }
+
+/// [Änderung M2] I-31: `2026-11-30 18:42:05` → `18:42`
+String formatUhrzeit(String zeitpunkt) =>
+    zeitpunkt.length >= 16 ? zeitpunkt.substring(11, 16) : zeitpunkt;
+
+/// Dauer einer Session: `45 min`, `1 h 12 min`.
+String formatDauer(Duration d) {
+  final min = d.inMinutes;
+  if (min < 60) return '$min min';
+  final m = min % 60;
+  return '${min ~/ 60} h${m == 0 ? '' : ' $m min'}';
+}
+
+/// Pause seit dem vorherigen Satz: `+2:15`, `+1:02:05`.
+String formatPause(Duration d) {
+  final s = d.inSeconds.abs();
+  String zwei(int n) => n.toString().padLeft(2, '0');
+  return s >= 3600
+      ? '+${s ~/ 3600}:${zwei((s % 3600) ~/ 60)}:${zwei(s % 60)}'
+      : '+${s ~/ 60}:${zwei(s % 60)}';
+}

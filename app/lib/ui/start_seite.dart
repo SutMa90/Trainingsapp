@@ -87,6 +87,7 @@ class _StartSeiteState extends State<StartSeite> {
         standortId: _standortId!,
         heute: heute,
         koerpergewichtKg: kg,
+        jetzt: widget.jetzt(),
       );
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(

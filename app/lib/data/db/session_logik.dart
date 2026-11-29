@@ -249,6 +249,13 @@ extension SessionLogik on Datenbank {
             ..orderBy([(a) => OrderingTerm.asc(a.nr)]))
           .get();
 
+  /// Abschnitte einer Session als Live-Abfrage.
+  Stream<List<SessionAbschnitt>> beobachteAbschnitteDerSession(int sessionId) =>
+      (select(sessionAbschnitte)
+            ..where((a) => a.sessionId.equals(sessionId))
+            ..orderBy([(a) => OrderingTerm.asc(a.nr)]))
+          .watch();
+
   /// Abschnitte aller Sessions (für Dauer in der Session-Liste).
   Stream<Map<int, List<SessionAbschnitt>>> beobachteAbschnitte() =>
       (select(sessionAbschnitte)..orderBy([(a) => OrderingTerm.asc(a.nr)]))

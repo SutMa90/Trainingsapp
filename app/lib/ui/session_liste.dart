@@ -165,12 +165,22 @@ class _SessionListeState extends State<SessionListe>
                                 ),
                               ),
                             )
-                          : ListView.separated(
-                              itemCount: liste.length,
-                              separatorBuilder: (_, _) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, i) =>
-                                  _zeile(context, liste[i]),
+                          // [Änderung M2] I-31: Dauer pro Session
+                          : StreamBuilder<Map<int, List<SessionAbschnitt>>>(
+                              stream: db.beobachteAbschnitte(),
+                              builder: (context, aSnap) => ListView.separated(
+                                itemCount: liste.length,
+                                separatorBuilder: (_, _) =>
+                                    const Divider(height: 1),
+                                itemBuilder: (context, i) => _zeile(
+                                  context,
+                                  liste[i],
+                                  dauerDerAbschnitte(
+                                    aSnap.data?[liste[i].session.id] ??
+                                        const [],
+                                  ),
+                                ),
+                              ),
                             ),
                     ),
                     if (liste.isNotEmpty)
@@ -203,14 +213,15 @@ class _SessionListeState extends State<SessionListe>
     );
   }
 
-  Widget _zeile(BuildContext context, SessionUebersicht e) {
+  Widget _zeile(BuildContext context, SessionUebersicht e, Duration? dauer) {
     final laeuft = !e.session.abgeschlossen;
     return ListTile(
       title: Text(formatDatum(e.session.datum)),
-      // [Änderung M2] App-Version bzw. „imp“ (importiert)
+      // [Änderung M2] App-Version bzw. „imp“ (importiert); I-31 Dauer
       subtitle: Text(
         '${e.standort.name} · ${versionText(e.session)}'
-        '${laeuft ? ' · läuft' : ''}',
+        '${laeuft ? ' · läuft' : ''}'
+        '${!laeuft && dauer != null ? ' · ${formatDauer(dauer)}' : ''}',
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

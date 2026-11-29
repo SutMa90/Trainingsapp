@@ -11,6 +11,7 @@ import 'satz_erfassen.dart';
 import 'satz_bearbeiten.dart';
 import 'session_details.dart';
 import 'session_loeschen.dart';
+import 'zeit_anzeige.dart';
 
 /// WP2.1 Laufende Session: Sätze von heute und „Session beenden“.
 /// [Änderung WP2.2] Gerätekacheln oben, darunter die Sätze von heute.
@@ -29,7 +30,7 @@ class LaufendeSessionSeite extends StatelessWidget {
   Future<void> _beende(BuildContext context) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final ergebnis = await db.beendeSession(sessionId);
+    final ergebnis = await db.beendeSession(sessionId, jetzt: jetzt());
     navigator.pop();
     messenger.showSnackBar(switch (ergebnis) {
       BeendenErgebnis.leerVerworfen => const SnackBar(
@@ -42,7 +43,11 @@ class LaufendeSessionSeite extends StatelessWidget {
           label: 'Wieder aufnehmen',
           onPressed: () async {
             try {
-              await db.nimmSessionWiederAuf(sessionId, isoDatum(jetzt()));
+              await db.nimmSessionWiederAuf(
+                sessionId,
+                isoDatum(jetzt()),
+                jetzt: jetzt(),
+              );
               navigator.push(
                 MaterialPageRoute(
                   builder: (_) => LaufendeSessionSeite(
@@ -138,43 +143,51 @@ class LaufendeSessionSeite extends StatelessWidget {
                 standort: laufend.standort,
                 sessionId: sessionId,
               ),
-              StreamBuilder<List<SatzMitGeraet>>(
-                stream: db.beobachteSaetzeDerSession(sessionId),
-                builder: (context, satzSnap) {
-                  // Neueste zuerst – im Gym ist der letzte Satz am wichtigsten.
-                  final saetze = (satzSnap.data ?? const <SatzMitGeraet>[])
-                      .reversed
-                      .toList();
-                  return SliverList.separated(
-                    itemCount: saetze.length + 1,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                          child: Text(
-                            saetze.isEmpty
-                                ? 'Noch keine Sätze – Gerät antippen.'
-                                : 'Heute · ${saetze.length} Sätze'
-                                      '${kw != null ? ' · Körpergewicht ${formatZahl(kw)} kg' : ''}',
-                            style: text.titleSmall,
+              // [Änderung M2] I-31: Uhrzeit und Pause pro Satz
+              StreamBuilder<List<SessionAbschnitt>>(
+                stream: db.beobachteAbschnitteDerSession(sessionId),
+                builder: (context, aSnap) => StreamBuilder<List<SatzMitGeraet>>(
+                  stream: db.beobachteSaetzeDerSession(sessionId),
+                  builder: (context, satzSnap) {
+                    final chronologisch =
+                        satzSnap.data ?? const <SatzMitGeraet>[];
+                    final zeiten = zeitAnzeige([
+                      for (final e in chronologisch) e.satz,
+                    ], aSnap.data ?? const <SessionAbschnitt>[]);
+                    // Neueste zuerst – im Gym ist der letzte Satz am wichtigsten.
+                    final saetze = chronologisch.reversed.toList();
+                    return SliverList.separated(
+                      itemCount: saetze.length + 1,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, i) {
+                        if (i == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                            child: Text(
+                              saetze.isEmpty
+                                  ? 'Noch keine Sätze – Gerät antippen.'
+                                  : 'Heute · ${saetze.length} Sätze'
+                                        '${kw != null ? ' · Körpergewicht ${formatZahl(kw)} kg' : ''}',
+                              style: text.titleSmall,
+                            ),
+                          );
+                        }
+                        // WP2.4: Satz antippen → korrigieren oder löschen
+                        final e = saetze[i - 1];
+                        return SatzZeile(
+                          eintrag: e,
+                          zeit: zeiten[e.satz.id],
+                          onTap: () => zeigeSatzBearbeiten(
+                            context,
+                            db: db,
+                            satzId: e.satz.id,
+                            heute: s.datum,
                           ),
                         );
-                      }
-                      // WP2.4: Satz antippen → korrigieren oder löschen
-                      final e = saetze[i - 1];
-                      return SatzZeile(
-                        eintrag: e,
-                        onTap: () => zeigeSatzBearbeiten(
-                          context,
-                          db: db,
-                          satzId: e.satz.id,
-                          heute: s.datum,
-                        ),
-                      );
-                    },
-                  );
-                },
+                      },
+                    );
+                  },
+                ),
               ),
             ],
           ),
@@ -237,9 +250,9 @@ class _KachelnState extends State<_Kacheln> {
     // Neu angelegte Geräte (nicht in der Berechnung) ans Ende
     double wert(GeraetKachel x) => w[x.geraet.id] ?? 2.0;
     return [...k]..sort((a, b) {
-        final c = wert(a).compareTo(wert(b));
-        return c != 0 ? c : vergleicheKuerzel(a.geraet.kuerzel, b.geraet.kuerzel);
-      });
+      final c = wert(a).compareTo(wert(b));
+      return c != 0 ? c : vergleicheKuerzel(a.geraet.kuerzel, b.geraet.kuerzel);
+    });
   }
 
   Future<void> _neuesGeraet(BuildContext context) async {
