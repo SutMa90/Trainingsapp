@@ -1,6 +1,6 @@
 # WP2.8 – Abnahme im Gym und Abschluss M2
 
-Stand: 25.11.2026 · Status: 🔄 läuft (erstes echtes Training mit Gymi am 22.11.)
+Stand: 29.11.2026 · Status: ✅ abgeschlossen (offene Tests → M3)
 
 **Abnahmekriterium:** Echte Session ohne Chat erfasst; Satz mit Vorbefüllung ≤ 5 s (Stoppuhr: Kachel antippen bis gespeichert); Rückübertragung ergänzt in der echten Excel genau so viele Zeilen wie Sätze, Sicherung vorhanden, 2. Lauf ergänzt nichts; [Änderung M2] Datenpflege I-19 in den ersten echten Sessions vom Nutzer in der App nachgetragen; Zusammenfassung + Retrospektive in `ROADMAP.md`, Backlog durchgesehen.
 
@@ -29,3 +29,14 @@ Datenschutz: hier nur Befunde und Entscheidungen, keine Trainingswerte.
 - **29.11.2026: vom Nutzer als erfüllt akzeptiert** („Stand jetzt bin ich damit zufrieden“) – ohne Stoppuhr-Messung, nach mehreren echten Trainings mit Gymi.
 - Vorbehalt des Nutzers: Nach der Gruppierung der Kacheln (Backlog I-29) wird die Dauer nochmals angeschaut, weil jede zusätzliche Ebene einen Tipp mehr kosten kann.
 - **Handy 0.2.12/0.2.13 (29.11.):** dunkle Hinweisleiste vom Nutzer bestätigt. ✅
+
+## Abschluss (29.11.2026, Nutzerentscheid: M2 abschliessen, Tests nach M3)
+| Kriterium | Ergebnis |
+|---|---|
+| Echte Session ohne Chat erfasst | ✅ 22.11. Dielsdorf, 26.11. Grüze, 29.11. Dielsdorf |
+| Satz mit Vorbefüllung ≤ 5 s | ✅ vom Nutzer akzeptiert (ohne Stoppuhr); nach I-29 erneut prüfen |
+| Rückübertragung ergänzt die echte Excel vollständig, Sicherung vorhanden, 2. Lauf ergänzt nichts | ✅ App und Excel: 16 Sessions, 355 Sätze; Sicherungen `Krafttraining_Log_Stand_…` vorhanden; Probelauf 29.11. „nichts zu übertragen“ |
+| Datenpflege I-19 | teilweise: D1 Dielsdorf kg, Funktion B3/C1 Grüze nachgetragen; Muskelgruppen-Vorschläge T1/T2/C3 noch offen → M3 |
+| Zusammenfassung + Retrospektive in `ROADMAP.md`, Backlog durchgesehen | ✅ |
+
+In M3 mitgenommen: Abnahme I-31 (Zeitstempel) im Training, Tastatur-Wächter beobachten, Rest I-19.

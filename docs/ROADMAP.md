@@ -1,6 +1,6 @@
 # Trainings-App – Roadmap
 
-Stand: 29.11.2026 · Status: **M0 und M1 abgeschlossen – M2 (Erfassung) läuft, siehe `docs/M2.md`**
+Stand: 29.11.2026 · Status: **M0, M1 und M2 abgeschlossen – nächster Meilenstein M3 (Session-Report)**
 
 ## Rahmen [Änderung M0]
 - **[Änderung M2] Name:** Die App heisst **Gymi** (gesprochen wie „Jimmy“, Nutzerentscheid 14.11.2026). Nur der Anzeigename ändert sich; die Android-Kennung `com.sutma90.trainingsapp`, der Datenbankname und die Ordner-/Repository-Namen bleiben – eine neue Kennung wäre für Android eine andere App, die Daten wären weg.
@@ -40,7 +40,7 @@ Das Training komplett ohne Chat erfassen und auswerten – schneller als heute u
 |---|---|---|---|
 | M0 | Konzept: Tech-Stack, Datenmodell (in Runden à 5–7 Punkte), V1-Umfang final | Chat / Cowork | Datenmodell-Dokument und V1-Liste vom Nutzer freigegeben |
 | M1 ✅ | GitHub-Repository + Flutter-Grundgerüst, Datenbank, Umwandlungsskript Excel → Startdatenbank, Kürzel-Bereinigung | Claude Code | App startet auf dem Handy mit allen alten Log-Zeilen; 5 Stichproben-Sessions stimmen mit der Excel überein → **erfüllt 13.11.2026** |
-| M2 🔄 | Erfassung: Session, Gerätekacheln, Satz-Eingabe, Korrektur, neues Gerät; Rückübertragung in die Excel (I-21) [Änderung M2] | Claude Code | Eine echte Session im Gym ohne Chat erfasst; ein Satz mit Vorbefüllung in ≤ 5 Sekunden; Rückübertragung ergänzt die Session vollständig in der echten Excel [Änderung M2] |
+| M2 ✅ | Erfassung: Session, Gerätekacheln, Satz-Eingabe, Korrektur, neues Gerät; Rückübertragung in die Excel (I-21) [Änderung M2] | Claude Code | Eine echte Session im Gym ohne Chat erfasst; ein Satz mit Vorbefüllung in ≤ 5 Sekunden; Rückübertragung ergänzt die Session vollständig in der echten Excel [Änderung M2] |
 | M3 | Session-Report (Text + Grafik) [Änderung M0: Export gestrichen] | Claude Code | Report einer echten Session deckt sich inhaltlich mit der bisherigen Chat-Auswertung |
 | M4 | Praxistest 2–3 Wochen, Fehler beheben, Retrospektive; [Änderung 18.11.2026] dazu Sicherung und Wiederherstellung: Excel-Export aufs Handy (I-22, muss) [Änderung 29.11.2026] und Import in eine leere App mit Kompatibilitätsprüfung (I-16), Erinnerung an die Sicherung (I-25), Hinweis abweichende Einheit (I-20), ggf. Gerät ausblenden (I-23) und dynamische Kachel-Reihenfolge (I-30) | Gym + Code | 6 Sessions ohne Datenverlust und ohne Rückgriff auf den Chat → **V1 fertig** |
 
@@ -84,3 +84,40 @@ Details: `docs/M1.md` und `docs/m1/`.
 - Android-Lizenzen auf dem PC noch nicht akzeptiert (`flutter doctor --android-licenses`) – stört den Build bisher nicht.
 - App läuft als Debug-Version; eine signierte Release-Version ist für V1 noch zu klären (spätestens M4).
 - **[Änderung nach M1, 13.11.2026] Neuer Nutzerwunsch für M2:** In der App erfasste Sessions sollen bis auf Weiteres zurück in die Excel auf dem PC übertragen werden (Datensicherung) → Backlog I-21. Weg und Format werden in M2 vorgeschlagen und freigegeben.
+
+## M2 – Zusammenfassung (abgeschlossen 29.11.2026)
+Details: `docs/M2.md` und `docs/m2/`.
+
+**Ergebnis**
+- Gymi erfasst das Training ohne Chat: Session starten/beenden/wieder aufnehmen, Gerätekacheln, Satz mit Vorbefüllung, kg/lbs-Schalter, assistiert (auch in lbs), links/rechts, „wie letztes Mal“, letzte Werte hier und am anderen Standort, Sätze korrigieren/löschen, Session löschen, Geräteverwaltung mit Kurzformular und Vorschlägen.
+- Rückübertragung App → Excel per Doppelklick (`Rueckuebertragung.bat`): Vorschau, Rückfrage, Sicherungen, bestehende Zeilen unverändert, jeder Abbruch erklärt.
+- Umstieg am 15.11.: Gymi ist die Quelle. Seither drei echte Trainings (22.11., 26.11., 29.11.) erfasst und übertragen; App und Excel stimmen überein (16 Sessions, 355 Sätze).
+- Vorgezogen aus dem Backlog: Verlauf pro Gerät (I-01 Stufe 1), Kacheln in gewohnter Reihenfolge (I-30), Zeitstempel (I-31, Datenbank-Version 4).
+- Version 0.2.14 auf dem Handy; 104 automatische Tests, alle grün, Oberflächentests in Handy-Simulation.
+- Abnahme M2: echte Sessions ohne Chat ✅; Erfassungsdauer pro Satz vom Nutzer akzeptiert ✅ (ohne Stoppuhr, nach der Kachel-Gruppierung I-29 erneut prüfen); Rückübertragung ergänzt die echte Excel vollständig, Sicherung vorhanden, 2. Lauf ergänzt nichts ✅; Datenpflege I-19 teilweise (Rest → M3).
+
+**Retrospektive**
+- *Gut:* Kleine Pakete mit Handy-Test nach jeder Installation – der Nutzer fand Bedienprobleme früh (verdeckter Speicherknopf, fehlender Löschknopf, Hinweisleiste, Tastaturbereich), Korrektur meist in derselben Runde.
+- *Gut:* Fragenrunden à höchstens 7 Punkte mit Vorschlägen; Entscheide sofort im Arbeitspaket-Dokument festgehalten.
+- *Gut:* Sicherung der Handy-Datenbank vor jeder Installation, Prüfung der Sicherung (lesbar, vollständig) und Probeläufe auf Kopien – der Umstieg und die Umstellung auf Datenbank-Version 4 liefen ohne Datenverlust.
+- *Gut:* Gegenprobe der Rückübertragung durch erneuten Import (dieselben Sätze, Zeiten, Abschnitte) und Probelauf auf einer Kopie der echten Excel vor dem Umstieg.
+- *Holprig 1:* Speicherknopf von den Android-Tasten verdeckt (0.2.2). Ursache: Prozessfehler – Tests ohne Android-Tasten und mit normaler Schrift. Massnahme umgesetzt: Handy-Simulation (360 × 780, Android-Tasten, Schrift 130 %), verfehlte Tipps lassen Tests scheitern.
+- *Holprig 2:* Löschknopf ohne Erklärung ausgeblendet (0.2.6); Hinweis „Wieder aufnehmen“ über der Geräteverwaltung (0.2.7). Ursache: Prozessfehler – Tests prüften nur den geplanten Weg. Massnahme umgesetzt: ausgeblendete Bedienelemente erklären sich; Seitenwechsel nach einem Hinweis wird getestet.
+- *Holprig 3:* Test-Sessions galten nach Einführung der App-Version als „imp“ (geschützt). Ursache: Altbestand bei neuem Feld nicht bedacht. Massnahme: bei jeder Datenbank-Umstellung einen Umstellungstest mit dem Bestand des Handys (zuletzt 3 → 4).
+- *Holprig 4:* Hängender Tastaturbereich am Handy (22.11.). Ursache: Werkzeug/Android (veraltete Tastatur-Meldung nach Bildschirm aus / App-Wechsel), im Test nicht nachstellbar. Massnahme: Tastatur-Wächter (0.2.11); Wirkung im Training weiter beobachten.
+- *Holprig 5:* Hinweisleiste im Dunkelmodus wirkte wie ein Fehler. Ursache: Standard-Verhalten von Material 3, eigene Farben im Dunkelmodus nicht geprüft. Massnahme: Hell-/Dunkelmodus bei neuen Oberflächen bewusst prüfen (I-32).
+- *Holprig 6:* Einmal wurden Backlog- und Roadmap-Änderungen einer parallelen Ideen-Session ungewollt mitcommittet. Ursache: Prozessfehler – `git add -A`. Massnahme umgesetzt: Commits nur mit ausdrücklich genannten Dateien; fremde Änderungen nur auf Zuruf.
+- *Holprig 7:* Die Testschrift (jeder Buchstabe ein Quadrat) liess die Hinweisleiste bei 130 % überlaufen. Ursache: Werkzeug. Massnahme: an diesen Stellen gezielt mit 100 % testen und im Test begründen.
+
+**Massnahmen für M3**
+1. Weiter kleine Pakete mit Handy-Test; vor jeder Installation Sicherung der Handy-Datenbank prüfen (Daten sind echt, nie deinstallieren).
+2. Jede neue Oberfläche in Handy-Simulation **und** im Dunkelmodus testen; Seitenwechsel und ausgeblendete Elemente mitdenken.
+3. Datenbank-Umstellungen immer mit einem Umstellungstest und einer Kopie der echten Handy-Datenbank am PC prüfen, bevor installiert wird.
+4. Commits nur mit ausdrücklich genannten Dateien.
+
+**Offene Punkte nach M2 (→ M3)**
+- **Abnahme I-31 Zeitstempel** im nächsten Training: Uhrzeiten ±1 min, nach Beenden + Wiederaufnehmen 2 Abschnitte, Rückübertragung schreibt Spalte „Uhrzeit“ und Tab „Sessions“.
+- **Tastatur-Wächter (0.2.11)** im Training beobachten.
+- **Datenpflege I-19 Rest:** Muskelgruppen-Vorschläge T1/T2 Dielsdorf und C3 Grüze bestätigen oder ändern (C3 heisst jetzt „Torso Rotation“ – Vorschlag „Rücken“ prüfen).
+- Erfassungsdauer pro Satz nach der Kachel-Gruppierung (I-29) erneut prüfen.
+- Weiterhin Debug-Version; Release-Version und Sicherung ohne Kabel (I-22) in M4.
