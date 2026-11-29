@@ -1,0 +1,35 @@
+# Zusatz M2 – Verlauf (I-01), Kachel-Reihenfolge (I-30), Zeitstempel (I-31)
+
+Stand: 29.11.2026 · Status: 🔄 I-01 und I-30 gebaut (0.2.13), I-31 Fragenrunde offen
+
+Vom Nutzer am 29.11.2026 aus dem Ideen-Backlog vorgezogen (Vorschlag übernommen): zwei Anpassungen, die sich direkt am Handy testen lassen, und eine, die ein Training als Test braucht. 0.2.12 (Hinweisleiste im Dunkelmodus) wurde nicht einzeln installiert und geht mit.
+
+**Abnahmekriterien (Vorschlag):**
+- **I-01:** Am Handy zeigt „Verlauf“ (im Erfassungsfenster und im Geräteformular) alle Sessions des Geräts, neueste zuerst, mit Sätzen, kg/lbs und Notizen; der Schalter blendet das Gerät gleicher Funktion am anderen Standort ein.
+- **I-30:** Am Handy stehen nach „Session starten“ die Kacheln in der gewohnten Reihenfolge; nach einem Satz verschiebt sich keine Kachel.
+- **I-31:** nach der Fragenrunde festzulegen (Test im Training).
+
+## I-01 Stufe 1 – Verlauf pro Gerät (Tabelle)
+- **Bedienung:** Erfassungsfenster → Symbol 🕘 neben ✕; oder Geräteformular (⋮ → Geräte → Gerät, bzw. langer Druck auf die Kachel) → 🕘 oben rechts. Zurück-Pfeil führt wieder ins Erfassungsfenster.
+- **Inhalt:** pro Session eine Karte „Datum · Standort“, darunter „vor X Tagen · max. xx kg“ und jeder Satz wie bei „Letztes Mal hier“ (Wdh × Eingabe + Einheit, darunter „xx kg, yy lbs · Notiz“). Schalter „Auch … am anderen Standort (gleiche Funktion)“ – nur sichtbar, wenn es ein solches Gerät gibt; dessen Karten sind andersfarbig und nennen das Kürzel.
+- **Kleinere technische Entscheide (Vorschlag):** „gleiche Funktion“ wie WP2.3 (Gross-/Kleinschreibung, Leerzeichen aussen egal); Schalter startet aus; nur lesen, kein neues Feld.
+- Grafik (Stufe 2) bleibt im Backlog.
+
+## I-30 – Kacheln in gewohnter Reihenfolge
+- **Regel:** pro Standort aus den letzten 10 Sessions mit Sätzen; je Session die Position der ersten Nutzung, auf 0–1 normiert (nicht benutzt = 1); gewichteter Schnitt, jede ältere Session zählt 0,8-mal so viel; bei Gleichstand Kürzel-Reihenfolge.
+- **Entscheide 22.11. umgesetzt:** berechnet einmal beim Öffnen der laufenden Session (ohne deren eigene Sätze) – während der Session verschiebt sich nichts, auch nicht nach dem App-Neustart; neu angelegte Geräte stehen am Ende. Die Geräteverwaltung bleibt nach Kürzel sortiert.
+- Importierte Sessions zählen mit (Reihenfolge = Zeilenfolge der Excel). Kein neues Feld.
+
+## Aufbau
+| Datei | Inhalt |
+|---|---|
+| `app/lib/data/db/verlauf_logik.dart` | Verlauf eines Geräts, Geräte gleicher Funktion anderswo |
+| `app/lib/ui/geraet_verlauf.dart` | Seite „Verlauf“ |
+| `app/lib/ui/satz_erfassen.dart`, `geraet_formular.dart` | Knopf 🕘 „Verlauf“ |
+| `app/lib/data/db/reihenfolge_logik.dart` | Berechnung der gewohnten Reihenfolge |
+| `app/lib/ui/laufende_session.dart` | Kacheln sortiert, Reihenfolge fest während der Session |
+| `app/test/verlauf_test.dart`, `reihenfolge_test.dart` | Regeln + Oberfläche (Handy-Simulation) |
+
+## Ergebnis
+- `flutter test`: 92 von 92 grün; `flutter analyze`: keine Befunde. Android-Debug-Build erfolgreich.
+- Handy 0.2.13: offen.

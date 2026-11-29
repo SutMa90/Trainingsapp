@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/db/datenbank.dart';
 import '../data/db/geraete_logik.dart';
+import '../data/db/reihenfolge_logik.dart';
 import '../data/db/satz_logik.dart';
 import '../data/db/session_logik.dart';
 import 'format.dart';
@@ -199,7 +200,7 @@ class LaufendeSessionSeite extends StatelessWidget {
 /// Gerätekacheln des Standorts (WP2.2). Antippen öffnet die Erfassung.
 /// [Änderung WP2.5] Letzte Kachel „＋ Neu“ legt ein Gerät an und öffnet gleich
 /// den ersten Satz; langer Druck auf eine Kachel = Gerät bearbeiten.
-class _Kacheln extends StatelessWidget {
+class _Kacheln extends StatefulWidget {
   const _Kacheln({
     required this.db,
     required this.standort,
@@ -209,6 +210,37 @@ class _Kacheln extends StatelessWidget {
   final Datenbank db;
   final Standort standort;
   final int sessionId;
+
+  @override
+  State<_Kacheln> createState() => _KachelnState();
+}
+
+/// [Änderung M2] I-30: Reihenfolge wie gewohnt, einmal beim Öffnen berechnet
+/// (ohne die Sätze dieser Session) – während der Session verschiebt sich
+/// nichts, neu angelegte Geräte kommen ans Ende.
+class _KachelnState extends State<_Kacheln> {
+  Datenbank get db => widget.db;
+  Standort get standort => widget.standort;
+  int get sessionId => widget.sessionId;
+  Map<int, double>? _werte;
+
+  @override
+  void initState() {
+    super.initState();
+    db.gewohnteReihenfolge(standort.id, ohneSessionId: sessionId).then((w) {
+      if (mounted) setState(() => _werte = w);
+    });
+  }
+
+  List<GeraetKachel> _sortiert(List<GeraetKachel> k) {
+    final w = _werte ?? const <int, double>{};
+    // Neu angelegte Geräte (nicht in der Berechnung) ans Ende
+    double wert(GeraetKachel x) => w[x.geraet.id] ?? 2.0;
+    return [...k]..sort((a, b) {
+        final c = wert(a).compareTo(wert(b));
+        return c != 0 ? c : vergleicheKuerzel(a.geraet.kuerzel, b.geraet.kuerzel);
+      });
+  }
 
   Future<void> _neuesGeraet(BuildContext context) async {
     final id = await zeigeGeraetFormular(
@@ -230,10 +262,11 @@ class _Kacheln extends StatelessWidget {
     return StreamBuilder<List<GeraetKachel>>(
       stream: db.beobachteKacheln(standort.id, sessionId),
       builder: (context, snap) {
-        final kacheln = snap.data ?? const <GeraetKachel>[];
+        final bereit = snap.hasData && _werte != null;
+        final kacheln = _sortiert(snap.data ?? const <GeraetKachel>[]);
         return SliverMainAxisGroup(
           slivers: [
-            if (snap.hasData && kacheln.isEmpty)
+            if (bereit && kacheln.isEmpty)
               const SliverToBoxAdapter(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -252,7 +285,7 @@ class _Kacheln extends StatelessWidget {
                   crossAxisSpacing: 8,
                   childAspectRatio: 1,
                 ),
-                itemCount: snap.hasData ? kacheln.length + 1 : 0,
+                itemCount: bereit ? kacheln.length + 1 : 0,
                 itemBuilder: (context, i) {
                   if (i == kacheln.length) {
                     return Material(
