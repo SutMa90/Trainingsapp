@@ -42,6 +42,8 @@ Datum (Text `JJJJ-MM-TT`), Ort, Gerät (Kürzel; bei links/rechts `C3-links` / `
 - **[Änderung M2] 15.11.:** Tab Geräte, Spalte K „Muskelgruppe“ (Überschrift fett wie die anderen). Bestehende Geräte bekommen keinen Eintrag in K (bestehende Zeilen bleiben unverändert); einzige Änderung an einer bestehenden Zeile ist die neue Überschrift K1.
 - Geänderte Geräteangaben (z. B. Datenpflege I-19) werden **nicht** zurückgeschrieben – bestehende Zeilen bleiben unverändert.
 
+- **[Änderung M2] 29.11. (I-31):** Tab Log, neue Spalte **„Uhrzeit“** (`HH:MM:SS`, Text) in der nächsten freien Spalte (L); Überschrift wird beim ersten Lauf ergänzt (Zeile 1 ist sonst unverändert). Neuer Tab **„Sessions“**: Datum, Ort, Abschnitt, Start, Ende (`HH:MM:SS`), automatisch („ja“/leer) – wird beim ersten Lauf angelegt, danach angehängt. Das Umwandlungsskript liest beides (Ende vor Start = nach Mitternacht).
+
 ## Erkennung bereits übertragener Sessions
 - Eine Session gilt als übertragen, wenn das Log schon Zeilen mit **gleichem Datum + Ort** hat. Die Excel ist selbst der Nachweis; in der App wird nichts vermerkt.
 - Weicht eine bereits übertragene Session ab (z. B. nachträglich in der App korrigiert), wird **nichts geschrieben**, nur im Bericht gemeldet.

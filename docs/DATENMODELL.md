@@ -12,7 +12,7 @@ Strukturelle Entscheidung → Änderungen nur nach Abstimmung, geänderte Abschn
 **R1.3 Geräteeigenschaften** – zwei unabhängige Schalter: *assistiert* (ja/nein), *links/rechts getrennt* (ja/nein).
 
 **R1.4 Session** – Datum, Standort, Körpergewicht des Tages (für assistierte Geräte).
-Keine Start-/Endzeit in V1 (→ Backlog I-17, relevant mit Cardio).
+Keine Start-/Endzeit in V1 (→ Backlog I-17, relevant mit Cardio). **[Änderung M2] aufgehoben 29.11.2026 durch I-31, siehe unten.**
 - **[Änderung M2] Feld „abgeschlossen“ (ja/nein)** (13.11.2026, Datenbank-Version 2): Importierte Sessions gelten als abgeschlossen. Regeln:
   - Eine Session wird **bewusst beendet** (Knopf „Session beenden“). Versehentlich beendet → am selben Tag **wieder aufnehmen**.
   - **Keine Session über mehrere Tage:** Läuft eine Session beim Tageswechsel noch, endet sie automatisch (Datum = Starttag).
@@ -23,6 +23,9 @@ Keine Start-/Endzeit in V1 (→ Backlog I-17, relevant mit Cardio).
 - **[Änderung M2] Session löschen** (14.11.2026, Prio muss): nur von der App erzeugte Sessions; importierte („imp“) sind geschützt, bis der Nutzer das widerruft. Löscht die Sätze der Session mit.
 
 **R1.5 Satz** – Session, Gerät, Satz-Nr., Seite (L/R/leer), Wiederholungen, Eingabewert + Eingabeeinheit (Original), Gewicht kg (berechnet), Notiz. Kein RPE in V1.
+- **[Änderung M2] Zeitpunkt** (29.11.2026, I-31, Datenbank-Version 4): Ortszeit `JJJJ-MM-TT HH:MM:SS` beim Speichern; „wie letztes Mal“ = Zeitpunkt des Tipps für alle Sätze; „Satz bearbeiten“ behält ihn; alte/importierte Sätze ohne Zeitpunkt.
+
+**R1.4a Session-Abschnitt [Änderung M2]** (29.11.2026, I-31, Datenbank-Version 4) – Session, Nr., Start, Ende, automatisch (ja/nein). „Session starten“ und „Wieder aufnehmen“ beginnen je einen Abschnitt, „Session beenden“ schliesst ihn; beim automatischen Ende (Tageswechsel) gilt die Zeit des letzten Satzes im Abschnitt. Dauer der Session = Summe der Abschnitte. Importierte Sessions ohne Zeitangaben haben keine Abschnitte. Löschen einer Session löscht ihre Abschnitte mit.
 
 **R1.6 Gerätebezug und Korrekturen** – Satz verweist intern auf das Gerät, nicht auf das Kürzel.
 - Umbenennen wirkt auch auf die Anzeige alter Sätze.

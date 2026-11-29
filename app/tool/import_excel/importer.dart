@@ -283,6 +283,24 @@ Einheit? _einheit(Object? v) => switch (_text(v)?.toLowerCase()) {
       _ => null,
     };
 
+/// [Änderung M2] I-31: Uhrzeit aus einer Excel-Zelle → `HH:MM:SS`.
+/// Text `18:42:05` / `18:42` oder Excel-Zeitwert (Bruchteil eines Tages).
+String? excelUhrzeit(Object? v) {
+  String zwei(int n) => n.toString().padLeft(2, '0');
+  if (v is num) {
+    if (v < 0 || v >= 1) return null;
+    final s = (v * 86400).round();
+    return '${zwei(s ~/ 3600)}:${zwei((s % 3600) ~/ 60)}:${zwei(s % 60)}';
+  }
+  final t = _text(v);
+  if (t == null) return null;
+  final m = RegExp(r'^(\d{1,2}):(\d{2})(?::(\d{2}))?$').firstMatch(t);
+  if (m == null) return null;
+  final h = int.parse(m[1]!), min = int.parse(m[2]!), s = int.parse(m[3] ?? '0');
+  if (h > 23 || min > 59 || s > 59) return null;
+  return '${zwei(h)}:${zwei(min)}:${zwei(s)}';
+}
+
 /// Datum aus einer Excel-Zelle: Text JJJJ-MM-TT oder Excel-Seriennummer.
 String? excelDatum(Object? v) {
   if (v is num) {
@@ -659,6 +677,11 @@ Future<ImportErgebnis> importiere({
       einheit: einheit,
       gewichtKg: gewichtKg,
       notiz: behalten.isEmpty ? null : behalten.join('; '),
+      // [Änderung M2] I-31: Spalte „Uhrzeit“ (falls vorhanden)
+      zeitpunkt: switch (excelUhrzeit(z['Uhrzeit'])) {
+        final u? => '$datum $u',
+        null => null,
+      },
     ));
   }
 
@@ -747,6 +770,7 @@ Future<ImportErgebnis> importiere({
             eingabeeinheit: s.einheit,
             gewichtKg: s.gewichtKg,
             notiz: Value(s.notiz),
+            zeitpunkt: Value(s.zeitpunkt),
           ));
       erg.sessions[s.sessionKey]!.importiert++;
       erg.importierteSaetze++;
@@ -754,6 +778,39 @@ Future<ImportErgebnis> importiere({
         erg.stichproben.putIfAbsent(s.sessionKey, () => []).add(StichprobenSatz(
             s.zeile, s.excelKuerzel, s.geraet.kuerzel, s.seite, s.satzNr,
             s.wdh, s.eingabewert, s.einheit, s.gewichtKg, s.notiz));
+      }
+    }
+
+    // [Änderung M2] I-31: Tab „Sessions“ (Abschnitte mit Start/Ende), falls da
+    final sBlatt = mappe.blaetter['Sessions'];
+    final sKopf = sBlatt?[1];
+    if (sBlatt != null && sKopf != null) {
+      final sk = {for (final e in sKopf.entries) '${e.value}'.trim(): e.key};
+      Object? feld(Map<int, Object> z, String k) => sk[k] == null ? null : z[sk[k]];
+      for (final nr in sBlatt.keys.where((n) => n > 1).toList()..sort()) {
+        final z = sBlatt[nr]!;
+        final datum = excelDatum(feld(z, 'Datum'));
+        final ort = _text(feld(z, 'Ort'));
+        final start = excelUhrzeit(feld(z, 'Start'));
+        if (datum == null || ort == null || start == null) continue;
+        final sid = sessionIds['$datum $ort'];
+        if (sid == null) {
+          melde(Stufe.warnung,
+              'Tab Sessions, Zeile $nr: keine Session $datum $ort – Abschnitt nicht übernommen');
+          continue;
+        }
+        final ende = excelUhrzeit(feld(z, 'Ende'));
+        // Ende vor dem Start → nach Mitternacht
+        final endeDatum = ende != null && ende.compareTo(start) < 0
+            ? DateTime.parse(datum).add(const Duration(days: 1)).toIso8601String().substring(0, 10)
+            : datum;
+        await db.into(db.sessionAbschnitte).insert(SessionAbschnitteCompanion.insert(
+              sessionId: sid,
+              nr: _ganzzahl(feld(z, 'Abschnitt')) ?? 1,
+              start: '$datum $start',
+              ende: Value(ende == null ? null : '$endeDatum $ende'),
+              automatisch: Value(_text(feld(z, 'automatisch'))?.toLowerCase() == 'ja'),
+            ));
       }
     }
   });
@@ -780,7 +837,9 @@ class _Satzdaten {
     required this.einheit,
     required this.gewichtKg,
     required this.notiz,
+    this.zeitpunkt,
   });
+  final String? zeitpunkt;
   final int zeile, wdh;
   final String sessionKey, excelKuerzel;
   final _GeraetRoh geraet;

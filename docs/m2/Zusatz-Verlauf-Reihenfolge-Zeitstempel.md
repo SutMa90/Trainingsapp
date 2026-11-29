@@ -1,6 +1,6 @@
 # Zusatz M2 – Verlauf (I-01), Kachel-Reihenfolge (I-30), Zeitstempel (I-31)
 
-Stand: 29.11.2026 · Status: ✅ I-01 und I-30 abgenommen (0.2.13); 🔄 I-31 in Umsetzung (0.2.14)
+Stand: 29.11.2026 · Status: ✅ I-01 und I-30 abgenommen (0.2.13); 🔄 I-31 gebaut (0.2.14), Test im Training offen
 
 Vom Nutzer am 29.11.2026 aus dem Ideen-Backlog vorgezogen (Vorschlag übernommen): zwei Anpassungen, die sich direkt am Handy testen lassen, und eine, die ein Training als Test braucht. 0.2.12 (Hinweisleiste im Dunkelmodus) wurde nicht einzeln installiert und geht mit.
 
@@ -32,6 +32,13 @@ Reihenfolge: zuerst Handy-Test von I-01/I-30 (0.2.13), danach Umsetzung I-31 (0.
 | 6 | Abnahme (Training) | Uhrzeiten der Sätze ±1 min wie die Uhr; nach Beenden + Wiederaufnehmen 2 Abschnitte; Rückübertragung schreibt Uhrzeit und Abschnitte; erneuter Import ergibt dieselben Zeiten |
 | – | bereits 26.11. | Wiederaufnahme = neuer Abschnitt; Uhrzeit als eigene Spalte in der Excel; Satz bearbeiten behält die Originalzeit |
 
+### I-31 Umsetzung (0.2.14)
+- **Datenbank-Version 4** (automatische Umstellung beim ersten Start; vorher Sicherung der Handy-Datenbank): Satz.zeitpunkt, Tabelle SessionAbschnitte → `DATENMODELL.md` R1.4a/R1.5 [Änderung M2].
+- **Anzeige:** Session-Liste „Grüze · 0.2.14 · 1 h 12 min“; Session-Ansicht oben „Dauer …“ und „Abschnitt 1: 18:00–18:40“ (bzw. „läuft“, „(automatisch beendet)“); jeder Satz in Session-Ansicht und laufender Session mit „18:42 · +2:15“ (Pause seit dem vorherigen Satz im selben Abschnitt).
+- **Excel:** Spalte „Uhrzeit“ im Log, Tab „Sessions“ (siehe `WP2.6-Rueckuebertragung.md`); das Umwandlungsskript liest beides.
+- **Kleinere technische Entscheide (Vorschlag):** Zeit als Text in Ortszeit (wie das Datum); erneutes „Session starten“ bei laufender Session öffnet keinen weiteren Abschnitt; leere Session wird samt Abschnitt verworfen; Pause wird nicht über eine Wiederaufnahme hinweg gerechnet.
+- **Geprüft am PC:** 104 Tests grün (u. a. Umstellung 3 → 4, Abschnitte, Tageswechsel, Anzeige, Rückübertragung mit erneutem Import = gleiche Zeiten und Abschnitte); echte Excel importiert weiter ohne Fehler (355 Sätze); Kopie der Handy-Datenbank stellt auf Version 4 um, Rückübertragung meldet „nichts zu übertragen“.
+
 ## Aufbau
 | Datei | Inhalt |
 |---|---|
@@ -41,6 +48,10 @@ Reihenfolge: zuerst Handy-Test von I-01/I-30 (0.2.13), danach Umsetzung I-31 (0.
 | `app/lib/data/db/reihenfolge_logik.dart` | Berechnung der gewohnten Reihenfolge |
 | `app/lib/ui/laufende_session.dart` | Kacheln sortiert, Reihenfolge fest während der Session |
 | `app/test/verlauf_test.dart`, `reihenfolge_test.dart` | Regeln + Oberfläche (Handy-Simulation) |
+| `app/lib/data/db/tabellen.dart`, `datenbank.dart`, `session_logik.dart`, `satz_logik.dart` | I-31: Zeitpunkt, Abschnitte, Umstellung auf Version 4 |
+| `app/lib/ui/zeit_anzeige.dart`, `format.dart`, `session_details.dart`, `session_liste.dart`, `laufende_session.dart` | I-31: Anzeige |
+| `app/tool/rueckuebertragung/…`, `app/tool/import_excel/importer.dart` | I-31: Uhrzeit, Tab Sessions |
+| `app/test/zeitstempel_test.dart`, `zeitstempel_ui_test.dart`, `rueckuebertragung_test.dart`, `session_test.dart` | I-31: Tests |
 
 ## Ergebnis
 - `flutter test`: 92 von 92 grün; `flutter analyze`: keine Befunde. Android-Debug-Build erfolgreich.

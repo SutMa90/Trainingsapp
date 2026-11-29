@@ -50,7 +50,15 @@ Future<Map<String, List<String>>> saetzeNachSession(Datenbank db) async {
       for (final x in saetze)
         '${geraete[x.geraetId]!.kuerzel}|${x.seite?.name}|${x.satzNr}|'
             '${x.wiederholungen}|${x.eingabewert}|${x.eingabeeinheit.name}|'
-            '${x.gewichtKg.toStringAsFixed(6)}|${x.notiz}',
+            '${x.gewichtKg.toStringAsFixed(6)}|${x.notiz}|${x.zeitpunkt}',
+    ];
+    // [Änderung M2] I-31: Abschnitte
+    ergebnis['${s.datum} ${orte[s.standortId]} Abschnitte'] = [
+      for (final a in await (db.select(db.sessionAbschnitte)
+            ..where((a) => a.sessionId.equals(s.id))
+            ..orderBy([(a) => OrderingTerm.asc(a.nr)]))
+          .get())
+        '${a.nr}|${a.start}|${a.ende}|${a.automatisch}',
     ];
   }
   return ergebnis;
@@ -102,10 +110,14 @@ void main() {
             notiz: 'Griff schmal'));
 
     // Session 1 Südstadt: lbs, kg auf lbs-Gerät mit Notiz, links/rechts
-    final s1 = await app.starteSession(standortId: sued, heute: '2026-11-20');
+    // [Änderung M2] I-31: Uhr passend zum Datum, jeder Satz eine Minute später
+    var uhr = DateTime(2026, 11, 20, 18);
+    DateTime tick() => uhr = uhr.add(const Duration(minutes: 1, seconds: 7));
+    final s1 = await app.starteSession(standortId: sued, heute: '2026-11-20', jetzt: uhr);
     Future<void> satz(int s, int g, int wdh, double w, Einheit e,
             {Seite? seite, String? notiz}) =>
         app.speichereSatz(
+            jetzt: tick(),
             sessionId: s,
             geraetId: g,
             seite: seite,
@@ -120,16 +132,21 @@ void main() {
     await satz(s1, n9, 20, 10, Einheit.kg, seite: Seite.L);
     await satz(s1, n9, 20, 10, Einheit.kg, seite: Seite.R);
     await satz(s1, n9, 18, 12.5, Einheit.kg, seite: Seite.L);
-    await app.beendeSession(s1);
+    await app.beendeSession(s1, jetzt: tick());
+    // Wiederaufnahme → 2. Abschnitt mit einem weiteren Satz
+    await app.nimmSessionWiederAuf(s1, '2026-11-20', jetzt: uhr = DateTime(2026, 11, 20, 19));
+    await satz(s1, a2s, 10, 220, Einheit.lbs);
+    await app.beendeSession(s1, jetzt: tick());
 
     // Session 2 Nordstadt: assistiert in kg und in lbs
+    uhr = DateTime(2026, 11, 21, 7, 30);
     final s2 = await app.starteSession(
-        standortId: nord, heute: '2026-11-21', koerpergewichtKg: 78.5);
+        standortId: nord, heute: '2026-11-21', koerpergewichtKg: 78.5, jetzt: uhr);
     final t1 = await geraet(nord, 'T1');
     await satz(s2, t1, 8, 40, Einheit.kg);
     await satz(s2, t1, 6, 50, Einheit.lbs);
     await satz(s2, await geraet(nord, 'A2'), 15, 85, Einheit.kg);
-    await app.beendeSession(s2);
+    await app.beendeSession(s2, jetzt: tick());
 
     // Laufende Session: wird nicht übertragen
     final s3 = await app.starteSession(standortId: nord, heute: '2026-11-22');
@@ -140,10 +157,11 @@ void main() {
   });
   tearDownAll(() => app.close());
 
-  test('Vorschau: 2 neue Sessions, 9 Sätze, 1 neues Gerät, laufende gemeldet', () {
+  test('Vorschau: 2 neue Sessions, 10 Sätze, 1 neues Gerät, laufende gemeldet', () {
     expect(plan.neueSessions.map((s) => '${s.datum} ${s.ort} ${s.zeilen.length}'),
-        ['2026-11-20 Südstadt 6', '2026-11-21 Nordstadt 3']);
-    expect(plan.anzahlZeilen, 9);
+        ['2026-11-20 Südstadt 7', '2026-11-21 Nordstadt 3']);
+    expect(plan.anzahlZeilen, 10);
+    expect(plan.anzahlAbschnitte, 3);
     expect(plan.neueGeraete.map((g) => '${g.standort}/${g.kuerzel}'), ['Südstadt/N9']);
     expect(plan.laufend, ['2026-11-22 Nordstadt']);
     expect(plan.importiert, 6);
@@ -164,6 +182,7 @@ void main() {
       'N9-links 1 10.0 22.05 kg 20 null',
       'N9-rechts 1 10.0 22.05 kg 20 null',
       'N9-links 2 12.5 27.56 kg 18 null',
+      'A2 3 99.79 220.0 lbs 10 Eingabe: 220 lbs',
       'T1 1 38.5 84.88 kg 8 assistiert: 78.5 - 40 kg Eingabe',
       'T1 2 55.82 123.06 lbs 6 assistiert: 78.5 kg - 50 lbs Eingabe',
       'A2 1 85.0 187.39 kg 15 null',
@@ -177,16 +196,20 @@ void main() {
       () {
     final vorher = zeilenXml(original, 'xl/worksheets/sheet1.xml');
     final nachher = zeilenXml(ergebnis, 'xl/worksheets/sheet1.xml');
-    for (var nr = 1; nr <= 54; nr++) {
+    for (var nr = 2; nr <= 54; nr++) {
       expect(nachher[nr], vorher[nr], reason: 'Log-Zeile $nr');
     }
+    // [Änderung M2] I-31: Zeile 1 nur um die Überschrift „Uhrzeit“ ergänzt
+    expect(nachher[1], startsWith(vorher[1]!.replaceAll('</row>', '')));
+    expect(nachher[1], contains('>Uhrzeit<'));
+    expect(nachher[55], contains('<c r="L55" t="inlineStr"><is><t>18:01:07</t>'));
     // Zeilen 55–58 waren vorbereitet (nur Volumen-Formel) → gefüllt, dann angehängt
     expect(vorher.keys.where((n) => n > 54), [55, 56, 57, 58]);
-    expect(nachher.keys.where((n) => n > 54), [55, 56, 57, 58, 59, 60, 61, 62, 63]);
+    expect(nachher.keys.where((n) => n > 54), [55, 56, 57, 58, 59, 60, 61, 62, 63, 64]);
     expect(nachher[55], contains('2026-11-20'));
     expect(nachher[55], contains('<f>E55*H55</f>'));
     expect(nachher[55], contains('s="2"')); // lbs-Eingabe: kg grau kursiv
-    expect(nachher[61], contains('assistiert: 78.5 - 40 kg Eingabe'));
+    expect(nachher[62], contains('assistiert: 78.5 - 40 kg Eingabe'));
 
     final gVorher = zeilenXml(original, 'xl/worksheets/sheet2.xml');
     final gNachher = zeilenXml(ergebnis, 'xl/worksheets/sheet2.xml');
@@ -199,17 +222,35 @@ void main() {
 
     final a = ZipDecoder().decodeBytes(original);
     final b = ZipDecoder().decodeBytes(ergebnis);
-    expect(b.files.map((f) => f.name), a.files.map((f) => f.name));
+    // [Änderung M2] I-31: neuer Tab „Sessions“ (sheet4) mit Eintrag in der Mappe
+    expect(b.files.map((f) => f.name),
+        [...a.files.map((f) => f.name), 'xl/worksheets/sheet4.xml']);
+    final geaendert = {
+      'xl/worksheets/sheet1.xml',
+      'xl/worksheets/sheet2.xml',
+      'xl/workbook.xml',
+      'xl/_rels/workbook.xml.rels',
+      '[Content_Types].xml',
+    };
     for (final f in a.files) {
-      if (f.name.startsWith('xl/worksheets/sheet1') ||
-          f.name.startsWith('xl/worksheets/sheet2')) {
-        continue;
-      }
+      if (geaendert.contains(f.name)) continue;
       expect(b.findFile(f.name)!.content, f.content, reason: f.name);
     }
     expect(
         pruefeErgebnis(XlsxMappe.ausBytes(original), XlsxMappe.ausBytes(ergebnis), plan),
         isEmpty);
+  });
+
+  test('I-31: Tab „Sessions“ mit Abschnitten, Excel öffnet die neue Mappe', () {
+    final m = XlsxMappe.ausBytes(ergebnis);
+    final s = m.blaetter['Sessions']!;
+    String zeile(int nr) => [for (var c = 0; c < 6; c++) '${s[nr]?[c] ?? ''}'].join('|');
+    expect(zeile(1), 'Datum|Ort|Abschnitt|Start|Ende|automatisch');
+    expect(zeile(2), '2026-11-20|Südstadt|1|18:00:00|18:07:49|');
+    expect(zeile(3), '2026-11-20|Südstadt|2|19:00:00|19:02:14|');
+    expect(zeile(4), '2026-11-21|Nordstadt|1|07:30:00|07:34:28|');
+    final wb = utf8.decode(ZipDecoder().decodeBytes(ergebnis).findFile('xl/workbook.xml')!.content);
+    expect(wb, contains('name="Sessions" sheetId="4"'));
   });
 
   test('Erneuter Import des Ergebnisses = dieselben Sätze wie in der App', () async {

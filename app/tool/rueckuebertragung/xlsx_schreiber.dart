@@ -129,7 +129,7 @@ String _setzeZeilen(_Blatt b, Map<int, String> neu, int letzteSpalte) {
   return xml;
 }
 
-({String log, String geraete}) _blattPfade(Archive archiv) {
+({String log, String geraete, String? sessions}) _blattPfade(Archive archiv) {
   String text(String n) {
     final f = archiv.findFile(n);
     if (f == null) throw SchreibFehler('Teil „$n“ fehlt in der Excel-Datei.');
@@ -160,7 +160,7 @@ String _setzeZeilen(_Blatt b, Map<int, String> neu, int letzteSpalte) {
   if (log == null || geraete == null) {
     throw const SchreibFehler('Die Excel braucht die Tabs „Log“ und „Geräte“.');
   }
-  return (log: log, geraete: geraete);
+  return (log: log, geraete: geraete, sessions: pfad('Sessions'));
 }
 
 /// Ergänzt die Excel [original] um die neuen Zeilen aus [plan].
@@ -186,6 +186,15 @@ List<int> ergaenzeXlsx(List<int> original, Plan plan) {
     final cVol = kopf['Volumen (kg)'], cNotiz = sp('Notiz');
 
     final blatt = _Blatt(utf8.decode(archiv.findFile(pfade.log)!.content));
+    // [Änderung M2] I-31: Spalte „Uhrzeit“ (Überschrift bei Bedarf ergänzen)
+    var maxSp = kopf.values.fold(0, (a, c) => c > a ? c : a);
+    var cUhr = kopf['Uhrzeit'];
+    String? neueKopfzeile;
+    if (cUhr == null &&
+        plan.neueSessions.any((s) => s.zeilen.any((z) => z.uhrzeit != null))) {
+      cUhr = ++maxSp;
+      neueKopfzeile = _ergaenzeKopf(blatt, cUhr, 'Uhrzeit');
+    }
     // Letzte Zeile mit Inhalt ausserhalb der Volumen-Spalte
     var letzte = 1;
     for (final nr in blatt.zeilen.keys) {
@@ -226,13 +235,67 @@ List<int> ergaenzeXlsx(List<int> original, Plan plan) {
           ?cVol: '<c r="${spalte(cVol)}$nr"${stil(cVol) == null ? '' : ' s="${stil(cVol)}"'}>'
                 '<f>${spalte(cKg)}$nr*${spalte(cWdh)}$nr</f><v>${_zahl(z.kg * z.wdh)}</v></c>',
           if (z.notiz != null) cNotiz: _textZelle('${spalte(cNotiz)}$nr', z.notiz!, stil(cNotiz)),
+          if (z.uhrzeit != null && cUhr != null)
+            cUhr: _textZelle('${spalte(cUhr)}$nr', z.uhrzeit!, stil(cUhr)),
         };
         final sortiert = zellen.keys.toList()..sort();
         neu[nr] = '<row r="$nr">${sortiert.map((c) => zellen[c]).join()}</row>';
       }
     }
-    final maxSp = kopf.values.fold(0, (a, c) => c > a ? c : a);
-    neueTeile[pfade.log] = _setzeZeilen(blatt, neu, maxSp);
+    if (neueKopfzeile != null) neu[1] = neueKopfzeile;
+    neueTeile[pfade.log] = _spaltenbreite(_setzeZeilen(blatt, neu, maxSp), maxSp, 10);
+  }
+
+  // ---------------------------------------- [Änderung M2] I-31 Tab Sessions
+  if (plan.anzahlAbschnitte > 0) {
+    const koepfe = ['Datum', 'Ort', 'Abschnitt', 'Start', 'Ende', 'automatisch'];
+    final logBlatt = _Blatt(utf8.decode(archiv.findFile(pfade.log)!.content));
+    final stilKopf = logBlatt.stil(1, 0);
+    String zeile(int nr, NeueAbschnittZeile a) {
+      final zellen = [
+        _textZelle('A$nr', a.datum, null),
+        _textZelle('B$nr', a.ort, null),
+        _zahlZelle('C$nr', a.nr, null),
+        _textZelle('D$nr', a.start, null),
+        if (a.ende != null) _textZelle('E$nr', a.ende!, null),
+        if (a.automatisch) _textZelle('F$nr', 'ja', null),
+      ];
+      return '<row r="$nr">${zellen.join()}</row>';
+    }
+
+    final alle = [for (final s in plan.neueSessions) ...s.abschnitte];
+    final pfad = pfade.sessions;
+    if (pfad != null) {
+      final blatt = _Blatt(utf8.decode(archiv.findFile(pfad)!.content));
+      final kopf = werte.blaetter['Sessions']?[1] ?? const {};
+      for (var i = 0; i < koepfe.length; i++) {
+        if ('${kopf[i] ?? ''}'.trim() != koepfe[i]) {
+          throw SchreibFehler('Tab „Sessions“: Spalte ${spalte(i)} muss '
+              '„${koepfe[i]}“ heissen.');
+        }
+      }
+      var nr = blatt.zeilen.keys.fold(1, (a, c) => c > a ? c : a);
+      neueTeile[pfad] = _setzeZeilen(
+          blatt, {for (final a in alle) ++nr: zeile(nr, a)}, koepfe.length - 1);
+    } else {
+      // Neuer Tab mit Überschrift (fett wie im Log)
+      final kopfzeile = '<row r="1">${[
+        for (var i = 0; i < koepfe.length; i++)
+          _textZelle('${spalte(i)}1', koepfe[i], stilKopf),
+      ].join()}</row>';
+      var nr = 1;
+      final zeilen = [kopfzeile, for (final a in alle) zeile(++nr, a)];
+      neueTeile.addAll(_neuesBlatt(archiv, 'Sessions',
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          '<dimension ref="A1:F$nr"/>'
+          '<cols><col width="11" customWidth="1" min="1" max="1"/>'
+          '<col width="10" customWidth="1" min="2" max="2"/>'
+          '<col width="10" customWidth="1" min="3" max="3"/>'
+          '<col width="10" customWidth="1" min="4" max="5"/>'
+          '<col width="12" customWidth="1" min="6" max="6"/></cols>'
+          '<sheetData>${zeilen.join()}</sheetData></worksheet>'));
+    }
   }
 
   // ------------------------------------------------------------ Geräte
@@ -246,12 +309,7 @@ List<int> ergaenzeXlsx(List<int> original, Plan plan) {
       // [Änderung M2] neue Überschrift in der nächsten freien Spalte
       maxSp++;
       kopf['Muskelgruppe'] = maxSp;
-      final z1 = blatt.zeilen[1]![0]!;
-      final stilKopf = blatt.stil(1, maxSp - 1);
-      final zelle = _textZelle('${spalte(maxSp)}1', 'Muskelgruppe', stilKopf);
-      neu[1] = z1.endsWith('/>')
-          ? '${z1.substring(0, z1.length - 2)}>$zelle</row>'
-          : '${z1.substring(0, z1.length - '</row>'.length)}$zelle</row>';
+      neu[1] = _ergaenzeKopf(blatt, maxSp, 'Muskelgruppe');
     }
     var nr = blatt.zeilen.keys.fold(1, (a, c) => c > a ? c : a);
     for (final g in plan.neueGeraete) {
@@ -278,25 +336,71 @@ List<int> ergaenzeXlsx(List<int> original, Plan plan) {
       final sortiert = zellen.keys.toList()..sort();
       neu[nr] = '<row r="$nr">${sortiert.map((c) => zellen[c]).join()}</row>';
     }
-    var xml = _setzeZeilen(blatt, neu, maxSp);
-    // Spaltenbreite für die neue Spalte (nur wenn noch keine festgelegt ist)
-    final cols = RegExp(r'<col\b[^>]*\bmin="(\d+)"[^>]*\bmax="(\d+)"[^>]*/>').allMatches(xml);
-    final abgedeckt = cols.any((m) =>
-        int.parse(m[1]!) <= maxSp + 1 && maxSp + 1 <= int.parse(m[2]!));
-    if (!abgedeckt && xml.contains('</cols>')) {
-      xml = xml.replaceFirst('</cols>',
-          '<col width="14" customWidth="1" min="${maxSp + 1}" max="${maxSp + 1}"/></cols>');
-    }
-    neueTeile[pfade.geraete] = xml;
+    neueTeile[pfade.geraete] = _spaltenbreite(_setzeZeilen(blatt, neu, maxSp), maxSp, 14);
   }
 
   // ------------------------------------------------- Datei zusammensetzen
   final aus = Archive();
   for (final f in archiv.files) {
-    final ersatz = neueTeile[f.name];
+    final ersatz = neueTeile.remove(f.name);
     aus.addFile(ersatz == null ? f : ArchiveFile.bytes(f.name, utf8.encode(ersatz)));
   }
+  // neue Teile (z. B. Tab „Sessions“)
+  neueTeile.forEach((name, inhalt) => aus.addFile(ArchiveFile.bytes(name, utf8.encode(inhalt))));
   return ZipEncoder().encode(aus);
+}
+
+/// Zeile 1 mit einer zusätzlichen Überschrift in Spalte [sp] (Stil der
+/// Überschrift links davon).
+String _ergaenzeKopf(_Blatt blatt, int sp, String text) {
+  final z1 = blatt.zeilen[1]![0]!;
+  final zelle = _textZelle('${spalte(sp)}1', text, blatt.stil(1, sp - 1));
+  return z1.endsWith('/>')
+      ? '${z1.substring(0, z1.length - 2)}>$zelle</row>'
+      : '${z1.substring(0, z1.length - '</row>'.length)}$zelle</row>';
+}
+
+/// Spaltenbreite für die Spalte [sp] (0 = A), nur wenn noch keine festgelegt ist.
+String _spaltenbreite(String xml, int sp, int breite) {
+  final cols = RegExp(r'<col\b[^>]*\bmin="(\d+)"[^>]*\bmax="(\d+)"[^>]*/>').allMatches(xml);
+  final abgedeckt =
+      cols.any((m) => int.parse(m[1]!) <= sp + 1 && sp + 1 <= int.parse(m[2]!));
+  if (abgedeckt || !xml.contains('</cols>')) return xml;
+  return xml.replaceFirst('</cols>',
+      '<col width="$breite" customWidth="1" min="${sp + 1}" max="${sp + 1}"/></cols>');
+}
+
+/// [Änderung M2] I-31: neuer Tab [name] – Blatt-Datei, Eintrag in der
+/// Arbeitsmappe, Verweis und Inhaltstyp. Gibt die geänderten/neuen Teile zurück.
+Map<String, String> _neuesBlatt(Archive archiv, String name, String blattXml) {
+  String text(String n) => utf8.decode(archiv.findFile(n)!.content);
+  var nr = 1;
+  while (archiv.findFile('xl/worksheets/sheet$nr.xml') != null) {
+    nr++;
+  }
+  final datei = 'xl/worksheets/sheet$nr.xml';
+  var rels = text('xl/_rels/workbook.xml.rels');
+  final ids = RegExp(r'\bId="rId(\d+)"').allMatches(rels).map((m) => int.parse(m[1]!));
+  final rid = 'rId${ids.fold(0, (a, c) => c > a ? c : a) + 1}';
+  rels = rels.replaceFirst('</Relationships>',
+      '<Relationship Id="$rid" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+      'Target="worksheets/sheet$nr.xml"/></Relationships>');
+  var wb = text('xl/workbook.xml');
+  final sheetIds = RegExp(r'\bsheetId="(\d+)"').allMatches(wb).map((m) => int.parse(m[1]!));
+  final sheetId = sheetIds.fold(0, (a, c) => c > a ? c : a) + 1;
+  wb = wb.replaceFirst('</sheets>',
+      '<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+      'name="$name" sheetId="$sheetId" r:id="$rid"/></sheets>');
+  var typen = text('[Content_Types].xml');
+  typen = typen.replaceFirst('</Types>',
+      '<Override PartName="/$datei" '
+      'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  return {
+    datei: blattXml,
+    'xl/_rels/workbook.xml.rels': rels,
+    'xl/workbook.xml': wb,
+    '[Content_Types].xml': typen,
+  };
 }
 
 /// Prüft nach dem Schreiben: Alle bisherigen Werte sind unverändert und die
@@ -331,6 +435,15 @@ List<String> pruefeErgebnis(XlsxMappe vorher, XlsxMappe nachher, Plan plan) {
   if (inhaltZeilen(nachher) != erwartet) {
     probleme.add('Tab „Log“: erwartet $erwartet Zeilen mit Inhalt, gefunden '
         '${inhaltZeilen(nachher)}');
+  }
+  // [Änderung M2] I-31: Tab „Sessions“
+  if (plan.anzahlAbschnitte > 0) {
+    int zeilen(XlsxMappe m) =>
+        (m.blaetter['Sessions']?.keys.where((k) => k > 1).length ?? 0);
+    if (zeilen(nachher) != zeilen(vorher) + plan.anzahlAbschnitte) {
+      probleme.add('Tab „Sessions“: erwartet ${zeilen(vorher) + plan.anzahlAbschnitte} '
+          'Abschnitte, gefunden ${zeilen(nachher)}');
+    }
   }
   final gVorher = vorher.blaetter['Geräte']!.length;
   final gNachher = nachher.blaetter['Geräte']!.length;

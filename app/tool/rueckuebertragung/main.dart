@@ -205,7 +205,8 @@ Future<String> ablauf(Map<String, String> opt, {required bool probe}) async {
     sag();
     sag('Übertragen: ${anzahl(plan.neueSessions.length, 'Session', 'Sessions')}, '
         '${anzahl(plan.anzahlZeilen, 'Zeile', 'Zeilen')}'
-        '${plan.neueGeraete.isEmpty ? '' : ', ${anzahl(plan.neueGeraete.length, 'neues Gerät', 'neue Geräte')}'}.');
+        '${plan.neueGeraete.isEmpty ? '' : ', ${anzahl(plan.neueGeraete.length, 'neues Gerät', 'neue Geräte')}'}'
+        '${plan.anzahlAbschnitte == 0 ? '' : ', ${anzahl(plan.anzahlAbschnitte, 'Abschnitt', 'Abschnitte')} (Tab Sessions)'}.');
     sag('Fertig. Excel: ${zeig(excel.path)}');
     return ablage.path;
   } finally {
@@ -344,7 +345,8 @@ void zeigeVorschau(Plan plan) {
   } else {
     sag('Neue Sessions: ${plan.neueSessions.length} mit ${anzahl(plan.anzahlZeilen, 'Satz', 'Sätzen')}');
     for (final s in plan.neueSessions) {
-      sag('  ${s.datum} ${s.ort}: ${anzahl(s.zeilen.length, 'Satz', 'Sätze')}');
+      sag('  ${s.datum} ${s.ort}: ${anzahl(s.zeilen.length, 'Satz', 'Sätze')}'
+          '${s.abschnitte.isEmpty ? '' : ', ${s.abschnitte.map((a) => '${a.start.substring(0, 5)}–${a.ende?.substring(0, 5) ?? '?'}').join(' und ')}'}');
     }
   }
   if (plan.neueGeraete.isNotEmpty) {

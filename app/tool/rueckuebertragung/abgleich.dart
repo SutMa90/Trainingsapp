@@ -33,6 +33,9 @@ class NeueLogZeile {
   final double kg, lbs;
   final Einheit einheit;
   final String? notiz;
+
+  /// [Änderung M2] I-31: `HH:MM:SS` (Spalte „Uhrzeit“), leer ohne Zeitpunkt.
+  final String? uhrzeit;
   const NeueLogZeile({
     required this.datum,
     required this.ort,
@@ -43,6 +46,7 @@ class NeueLogZeile {
     required this.einheit,
     required this.wdh,
     this.notiz,
+    this.uhrzeit,
   });
 
   /// Vergleichsschlüssel für „schon übertragen, aber abweichend?“.
@@ -69,10 +73,29 @@ class NeueGeraeteZeile {
   });
 }
 
+/// [Änderung M2] I-31: eine Zeile im Tab „Sessions“ (ein Abschnitt).
+class NeueAbschnittZeile {
+  final String datum, ort, start;
+  final int nr;
+  final String? ende;
+  final bool automatisch;
+  const NeueAbschnittZeile({
+    required this.datum,
+    required this.ort,
+    required this.nr,
+    required this.start,
+    this.ende,
+    this.automatisch = false,
+  });
+}
+
 class NeueSession {
   final String datum, ort;
   final List<NeueLogZeile> zeilen;
-  const NeueSession(this.datum, this.ort, this.zeilen);
+
+  /// [Änderung M2] I-31: Abschnitte (leer bei Sessions ohne Zeitangaben).
+  final List<NeueAbschnittZeile> abschnitte;
+  const NeueSession(this.datum, this.ort, this.zeilen, [this.abschnitte = const []]);
 }
 
 /// Ergebnis des Abgleichs = Vorschau und Grundlage für das Schreiben.
@@ -97,6 +120,8 @@ class Plan {
   String? letzteSessionApp, letzteSessionExcel;
 
   int get anzahlZeilen => neueSessions.fold(0, (n, s) => n + s.zeilen.length);
+  int get anzahlAbschnitte =>
+      neueSessions.fold(0, (n, s) => n + s.abschnitte.length);
   bool get nichtsZuTun => neueSessions.isEmpty && neueGeraete.isEmpty;
 }
 
@@ -105,6 +130,10 @@ String? _t(Object? v) {
   final s = '$v'.trim();
   return s.isEmpty ? null : s;
 }
+
+/// `JJJJ-MM-TT HH:MM:SS` → `HH:MM:SS`.
+String? _uhrzeit(String? zeitpunkt) =>
+    zeitpunkt == null || zeitpunkt.length < 19 ? null : zeitpunkt.substring(11, 19);
 
 double? _n(Object? v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}');
 
@@ -245,6 +274,7 @@ Future<Plan> erstellePlan(Datenbank db, XlsxMappe excel) async {
         einheit: satz.eingabeeinheit,
         wdh: satz.wiederholungen,
         notiz: notiz.isEmpty ? null : notiz,
+        uhrzeit: _uhrzeit(satz.zeitpunkt),
       ));
     }
     if (problem != null) {
@@ -252,7 +282,21 @@ Future<Plan> erstellePlan(Datenbank db, XlsxMappe excel) async {
       continue;
     }
     if (inExcel == null) {
-      plan.neueSessions.add(NeueSession(s.datum, ort, zeilen));
+      final abschnitte = await (db.select(db.sessionAbschnitte)
+            ..where((a) => a.sessionId.equals(s.id))
+            ..orderBy([(a) => OrderingTerm.asc(a.nr)]))
+          .get();
+      plan.neueSessions.add(NeueSession(s.datum, ort, zeilen, [
+        for (final a in abschnitte)
+          NeueAbschnittZeile(
+            datum: s.datum,
+            ort: ort,
+            nr: a.nr,
+            start: _uhrzeit(a.start)!,
+            ende: _uhrzeit(a.ende),
+            automatisch: a.automatisch,
+          ),
+      ]));
       continue;
     }
     final app = zeilen.map((z) => z.schluessel).toList()..sort();
