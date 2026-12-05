@@ -1,4 +1,4 @@
-// WP2.3: Letzte Werte beim Gerät (F7), Vorbefüllung pro Satz-Nr.,
+// WP2.3: Letzte Werte beim Gerät (F7), Vorbefüllung ([Änderung M3] I-34: zuletzt gespeicherter Satz),
 // „wie letztes Mal“ mit Rückgängig.
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -77,7 +77,7 @@ void main() {
     expect(await db.letzteSessionAmGeraet(t1), isNull);
   });
 
-  test('Vorbefüllung pro Satz-Nr.; mehr Sätze als letztes Mal → zuletzt gespeichert',
+  test('[Änderung M3] I-34: Vorbefüllung = zuletzt gespeicherter Satz an diesem Gerät',
       () async {
     final s1 = await session(nord, '2026-11-11');
     await satz(s1, b4, 15, 41, Einheit.kg);
@@ -87,10 +87,10 @@ void main() {
     final geraet = await g(b4);
 
     var v = await db.vorbefuellung(sessionId: heute, geraet: geraet);
-    expect((v.satzNr, v.wiederholungen, v.eingabewert), (1, 15, 41.0));
+    expect((v.satzNr, v.wiederholungen, v.eingabewert), (1, 20, 45.0)); // letzter Satz vom letzten Mal
     await satz(heute, b4, 16, 43, Einheit.kg);
     v = await db.vorbefuellung(sessionId: heute, geraet: geraet);
-    expect((v.satzNr, v.wiederholungen, v.eingabewert), (2, 20, 45.0));
+    expect((v.satzNr, v.wiederholungen, v.eingabewert), (2, 16, 43.0)); // vorheriger Satz von heute
     await satz(heute, b4, 18, 47.5, Einheit.kg);
     v = await db.vorbefuellung(sessionId: heute, geraet: geraet);
     expect((v.satzNr, v.wiederholungen, v.eingabewert), (3, 18, 47.5));

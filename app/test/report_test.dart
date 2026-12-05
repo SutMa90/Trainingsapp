@@ -112,6 +112,14 @@ void main() {
       r.vergleiche.singleWhere((v) => v.geraet.kuerzel == k && v.seite == seite);
 
   group('Einstufung', () {
+    test('Unterschied unter 2 % gilt als gleiches Gewicht', () {
+      expect(vergleicheGewicht(51, 50), 1);
+      expect(vergleicheGewicht(50.9, 50), 0);
+      expect(vergleicheGewicht(49.1, 50), 0);
+      expect(vergleicheGewicht(49, 50), -1);
+      expect(vergleicheGewicht(36, 80 * kgProLbs), 0, reason: '36 kg gegenüber 80 lbs');
+    });
+
     test('mehr kg, gleiche kg mit mehr Wdh → Fortschritt; neuer Höchstwert', () async {
       final r = await db.sessionReport(s4);
       final a1 = await vergleich(r, 'A1');
@@ -150,7 +158,7 @@ void main() {
 
     test('kg statt lbs wie letztes Mal → Hinweis Verwechslung', () async {
       final b1 = await vergleich(await db.sessionReport(s4), 'B1');
-      expect(b1.einstufung, Einstufung.fortschritt, reason: '32 kg > 31,75 kg');
+      expect(b1.einstufung, Einstufung.stabil, reason: '32 kg gegenüber 31,75 kg: unter 2 %');
       expect(b1.auffaelligkeiten, ['Einheit heute kg, letztes Mal lbs – Verwechslung?']);
     });
 
@@ -214,13 +222,13 @@ void main() {
     expect(text, startsWith('Report 22.11.2026 · Nordstadt\n'
         '2 Tage seit der letzten Session (20.11.2026, Südstadt)\n'
         '21 Tage seit der letzten Session hier (01.11.2026)\n'));
-    expect(text, contains('Fortschritt (6)\n'
+    expect(text, contains('Fortschritt (5)\n'
         '• A1 Leg Press: 10 × 55 kg – letztes Mal 10 × 50 kg · Volumen +10 % · '
         'letztes Mal vor 21 Tagen · neuer Höchstwert\n'));
     expect(text, contains('• B1 Chest Press: 15 × 32 kg – letztes Mal 15 × 70 lbs (31,8 kg)'));
     expect(text, contains('• T1 Klimmzug: 10 × 20 kg ass. (eff. 60 kg) – letztes Mal '
         '10 × 30 kg ass. (eff. 50 kg)'));
-    expect(text, contains('Stabil (1)\n• A4 Abduktor: 10 × 30 kg – letztes Mal 10 × 30 kg · Volumen ±0 %'));
+    expect(text, contains('Stabil (2)\n• A4 Abduktor: 10 × 30 kg – letztes Mal 10 × 30 kg · Volumen ±0 %'));
     expect(text, contains('Rückgang (2)\n• A3 Leg Extension: 10 × 40 kg – letztes Mal 10 × 40 kg · '
         'Volumen −50 % · 1 statt 2 Sätze'));
     expect(text, contains('Neu (erstes Mal an diesem Gerät) (1)\n• N1 Neues Gerät: 12 × 40 kg · 1 Satz'));

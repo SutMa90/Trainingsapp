@@ -6,6 +6,7 @@
 // - Vergleichsgrösse ist der Top-Satz: höchstes effektives kg (assistiert =
 //   Körpergewicht − Eingabe), bei Gleichstand mehr Wdh.
 //   Fortschritt = mehr kg, oder gleiche kg mit mehr Wdh; Rückgang umgekehrt.
+//   [Änderung M3] Unterschiede unter 2 % gelten als gleiches Gewicht.
 //   Gleicher Top-Satz → Volumen (Σ kg × Wdh) mit ±5 % Spielraum.
 // - Auffällig: andere Einheit als letztes Mal (kg/lbs-Verwechslung?) oder
 //   Top-Gewicht ±15 % oder mehr.
@@ -31,8 +32,23 @@ const pauseHinweisTage = 14;
 /// Ab so vielen Tagen gilt ein Gerät als „länger nicht gemacht“.
 const laengerNichtGemachtTage = 28;
 
-/// Kleinere Unterschiede gelten als gleiches Gewicht (Rundung kg/lbs).
+/// Kleinere Unterschiede gelten innerhalb einer Session als gleiches Gewicht.
 const _kgToleranz = 0.05;
+
+/// [Änderung M3] 05.12.2026 (Nutzerentscheid nach der PC-Probe): Ein
+/// Unterschied von weniger als 2 % zum letzten Mal gilt nicht als Unterschied
+/// (z. B. 80 lbs = 36,3 kg gegenüber 36 kg).
+const gleichesGewichtProzent = 2.0;
+
+/// 1 = [neu] mindestens 2 % schwerer als [alt], −1 = mindestens 2 % leichter,
+/// 0 = gleich.
+int vergleicheGewicht(double neu, double alt) {
+  final basis = alt.abs() < _kgToleranz ? _kgToleranz : alt.abs();
+  final p = (neu - alt) / basis * 100;
+  if (p >= gleichesGewichtProzent) return 1;
+  if (p <= -gleichesGewichtProzent) return -1;
+  return 0;
+}
 
 enum Einstufung { fortschritt, stabil, rueckgang, neu }
 
@@ -64,9 +80,9 @@ double? prozent(double alt, double neu) => alt == 0 ? null : (neu - alt) / alt *
 Einstufung stufeEin(List<Satz> heute, List<Satz> letztes) {
   if (letztes.isEmpty) return Einstufung.neu;
   final h = topSatz(heute), l = topSatz(letztes);
-  final d = h.gewichtKg - l.gewichtKg;
-  if (d > _kgToleranz) return Einstufung.fortschritt;
-  if (d < -_kgToleranz) return Einstufung.rueckgang;
+  final d = vergleicheGewicht(h.gewichtKg, l.gewichtKg);
+  if (d > 0) return Einstufung.fortschritt;
+  if (d < 0) return Einstufung.rueckgang;
   if (h.wiederholungen > l.wiederholungen) return Einstufung.fortschritt;
   if (h.wiederholungen < l.wiederholungen) return Einstufung.rueckgang;
   final p = prozent(volumen(letztes), volumen(heute)) ?? 0;
@@ -236,7 +252,7 @@ extension ReportLogik on Datenbank {
           .expand((e) => e.value)
           .fold<double?>(null, (m, s) => m == null || s.gewichtKg > m ? s.gewichtKg : m);
       final neuerHoechstwert =
-          bisherMax != null && topH.gewichtKg > bisherMax + _kgToleranz;
+          bisherMax != null && vergleicheGewicht(topH.gewichtKg, bisherMax) > 0;
 
       final hinweise = <String>[];
       if (letztes.isNotEmpty) {

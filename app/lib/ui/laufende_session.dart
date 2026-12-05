@@ -11,6 +11,7 @@ import 'satz_erfassen.dart';
 import 'satz_bearbeiten.dart';
 import 'session_details.dart';
 import 'session_loeschen.dart';
+import 'session_report.dart';
 import 'zeit_anzeige.dart';
 
 /// WP2.1 Laufende Session: Sätze von heute und „Session beenden“.
@@ -27,43 +28,31 @@ class LaufendeSessionSeite extends StatelessWidget {
   final int sessionId;
   final DateTime Function() jetzt;
 
+  /// [Änderung M3] WP3.5: Nach dem Beenden öffnet sich der Report; dort gibt
+  /// es „Wieder aufnehmen“ (statt in der Hinweisleiste). Eine Session ohne
+  /// Sätze wird wie bisher verworfen.
   Future<void> _beende(BuildContext context) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final ergebnis = await db.beendeSession(sessionId, jetzt: jetzt());
-    navigator.pop();
-    messenger.showSnackBar(switch (ergebnis) {
-      BeendenErgebnis.leerVerworfen => const SnackBar(
-        content: Text('Session ohne Sätze verworfen.'),
-      ),
-      BeendenErgebnis.beendet => SnackBar(
-        content: const Text('Session beendet.'),
-        duration: const Duration(seconds: 8),
-        action: SnackBarAction(
-          label: 'Wieder aufnehmen',
-          onPressed: () async {
-            try {
-              await db.nimmSessionWiederAuf(
-                sessionId,
-                isoDatum(jetzt()),
-                jetzt: jetzt(),
-              );
-              navigator.push(
-                MaterialPageRoute(
-                  builder: (_) => LaufendeSessionSeite(
-                    db: db,
-                    sessionId: sessionId,
-                    jetzt: jetzt,
-                  ),
-                ),
-              );
-            } on StateError catch (e) {
-              messenger.showSnackBar(SnackBar(content: Text(e.message)));
-            }
-          },
-        ),
-      ),
-    });
+    switch (ergebnis) {
+      case BeendenErgebnis.leerVerworfen:
+        navigator.pop();
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Session ohne Sätze verworfen.')),
+        );
+      case BeendenErgebnis.beendet:
+        navigator.pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => SessionReportSeite(
+              db: db,
+              sessionId: sessionId,
+              jetzt: jetzt,
+              nachBeenden: true,
+            ),
+          ),
+        );
+    }
   }
 
   @override

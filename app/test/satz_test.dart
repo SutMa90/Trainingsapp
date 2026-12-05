@@ -174,7 +174,7 @@ void main() {
     expect(v.umgerechnet, isTrue);
   });
 
-  test('Vorbefüllung aus früherer Session; links/rechts nach Seite', () async {
+  test('Vorbefüllung aus früherer Session; links/rechts: zuletzt gespeicherter Satz (I-34)', () async {
     await db.speichereSatz(
         sessionId: session,
         geraetId: seitlich,
@@ -193,7 +193,7 @@ void main() {
     final neu = await db.starteSession(standortId: nord, heute: '2026-11-20');
     final c3 = await g(seitlich);
     final l = await db.vorbefuellung(sessionId: neu, geraet: c3, seite: Seite.L);
-    expect((l.wiederholungen, l.eingabewert, l.satzNr), (15, 40.0, 1));
+    expect((l.wiederholungen, l.eingabewert, l.satzNr), (12, 45.0, 1)); // letzter Satz war R
     final r = await db.vorbefuellung(sessionId: neu, geraet: c3, seite: Seite.R);
     expect((r.wiederholungen, r.eingabewert, r.satzNr), (12, 45.0, 1));
   });

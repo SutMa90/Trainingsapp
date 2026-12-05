@@ -10,6 +10,7 @@ import 'package:trainingsapp/data/db/session_logik.dart';
 import 'package:trainingsapp/main.dart';
 import 'package:trainingsapp/ui/format.dart';
 import 'package:trainingsapp/ui/zeit_anzeige.dart';
+import 'package:trainingsapp/version.dart';
 
 void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
@@ -75,7 +76,7 @@ void main() {
     await tester.pumpWidget(
         TrainingsApp(db: db, jetzt: () => DateTime(2026, 12, 1, 9)));
     await warte();
-    expect(find.textContaining('Nordstadt · 0.2.'), findsOneWidget);
+    expect(find.textContaining('Nordstadt · $appVersion'), findsOneWidget);
     expect(find.textContaining('· 1 h'), findsOneWidget);
 
     await tester.tap(find.text('30.11.2026'));

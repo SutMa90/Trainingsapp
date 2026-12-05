@@ -9,7 +9,7 @@ Keine Änderung am Datenmodell.
 ## Entscheidungen des Nutzers (13.11.2026)
 | # | Punkt | Entscheid |
 |---|---|---|
-| 1 | Vorbefüllung | **pro Satz-Nr.**: Satz 1 heute ← Satz 1 vom letzten Mal an diesem Gerät, Satz 2 ← Satz 2 …; gibt es keinen passenden Satz (mehr Sätze als letztes Mal), gilt der zuletzt gespeicherte. Bei links/rechts zählt auch die Seite. |
+| 1 | Vorbefüllung | ~~**pro Satz-Nr.**: Satz 1 heute ← Satz 1 vom letzten Mal an diesem Gerät, Satz 2 ← Satz 2 …; gibt es keinen passenden Satz (mehr Sätze als letztes Mal), gilt der zuletzt gespeicherte. Bei links/rechts zählt auch die Seite.~~ **[Änderung M3] I-34 (Nutzerwunsch 29.11., umgesetzt in 0.3.0):** immer der zuletzt gespeicherte Satz an diesem Gerät – Satz 1 ← letzter Satz der letzten Session, ab Satz 2 ← der vorherige Satz von heute; bei links/rechts unabhängig von der Seite. „Wie letztes Mal“ bleibt unverändert. |
 | 2 | Anzeige „Letztes Mal hier“ | Datum, „vor X Tagen“, jeder Satz mit Wdh × Eingabe + Einheit und darunter „xx kg, yy lbs“ (R1.6), Notiz |
 | 3 | „Letzte Werte überhaupt“ | **Variante b:** Gerät mit **gleicher Funktion** an einem anderen Standort (Gross-/Kleinschreibung und Leerzeichen egal); nur angezeigt, wenn **neuer** als das letzte Mal hier |
 | 4 | „Wie letztes Mal“ | ein Tap speichert **alle Sätze** vom letzten Mal (inkl. Seiten); nur solange heute an diesem Gerät noch kein Satz erfasst ist; danach „Rückgängig“ |

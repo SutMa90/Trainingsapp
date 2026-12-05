@@ -1,5 +1,5 @@
 // WP2.1 Abnahme-Test (Oberfläche): Session starten → App schliessen und
-// wieder öffnen → läuft weiter → beenden → wieder aufnehmen → Tageswechsel.
+// wieder öffnen → läuft weiter → beenden (Report) → wieder aufnehmen → Tageswechsel.
 
 import 'dart:io';
 
@@ -91,11 +91,11 @@ void main() {
     await warte();
     expect(find.textContaining('Heute · 1 Sätze'), findsOneWidget);
 
-    // Beenden → Startseite mit Hinweis und „Wieder aufnehmen“
+    // [Änderung M3] WP3.5: Beenden → Report mit „Wieder aufnehmen“ und „Fertig“
     await tester.tap(find.text('Session beenden'));
     await warte();
-    expect(find.text('Session beendet.'), findsOneWidget);
-    expect(find.text('Session starten'), findsOneWidget);
+    expect(find.text('Report · 13.11.2026 · Südstadt'), findsOneWidget);
+    expect(find.text('Fertig'), findsOneWidget);
     await tester.tap(find.text('Wieder aufnehmen'));
     await warte();
     expect(find.text('Südstadt · 13.11.2026'), findsOneWidget);

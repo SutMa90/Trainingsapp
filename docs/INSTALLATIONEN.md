@@ -13,6 +13,7 @@ Massgebend für die aktuelle Version ist `app/pubspec.yaml` (`version: <Anzeige>
 
 | Version | Build | Erstellt | Commit | Gepusht | Installiert | Getestet | Inhalt / Bemerkung |
 |---|---|---|---|---|---|---|---|
+| 0.3.0 | 16 | 05.12. | offen | offen | offen | offen | WP3.5 Session-Report als Text (nach „Session beenden“ + Knopf „Report“ in der Session-Ansicht), 2-%-Regel, I-34 Vorbefüllung = letzter Satz |
 | 0.2.14 | 15 | 29.11. | 4926472 | 29.11. | 29.11. (Sicherung vor-0.2.14, DB 3 → 4) | ⏳ offen (WP3.1, nächstes Training) | I-31 Zeitstempel, Rückübertragung mit Uhrzeit + Tab Sessions |
 | 0.2.13 | 14 | 29.11. | 0e78264 | 29.11. | 29.11. (Sicherung vor-0.2.13) | ✅ 29.11. | I-01 Verlauf, I-30 Kachel-Reihenfolge; enthält 0.2.12 |
 | 0.2.12 | 13 | 27.11. | cafc842 | 29.11. | – (nicht einzeln installiert, in 0.2.13 enthalten) | ✅ 29.11. (mit 0.2.13) | Hinweisleiste im Dunkelmodus |

@@ -7,6 +7,7 @@ import 'laufende_session.dart';
 import 'satz_bearbeiten.dart';
 import 'zeit_anzeige.dart';
 import 'session_loeschen.dart';
+import 'session_report.dart';
 
 /// Liste der Sätze einer Session (M1, Variante a).
 /// Reihenfolge = Erfassungsreihenfolge (wie in der Excel).
@@ -58,6 +59,17 @@ class SessionDetails extends StatelessWidget {
       appBar: AppBar(
         title: Text('${formatDatum(s.datum)} · ${uebersicht.standort.name}'),
         actions: [
+          // [Änderung M3] WP3.5: Report jeder Session (auch importierter)
+          IconButton(
+            tooltip: 'Report',
+            icon: const Icon(Icons.insights),
+            onPressed: () => zeigeSessionReport(
+              context,
+              db: db,
+              sessionId: s.id,
+              jetzt: jetzt,
+            ),
+          ),
           if (s.appVersion != null)
             PopupMenuButton<String>(
               tooltip: 'Menü',

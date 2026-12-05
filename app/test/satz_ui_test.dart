@@ -250,14 +250,15 @@ void main() {
     await warte();
     await tippe(find.text('Satz speichern'));
     expect(find.text('✓ Satz 1 L gespeichert'), findsOneWidget);
-    // R vorgeschlagen; rechts noch kein Wert → letzter Wert links
+    // R vorgeschlagen, vorbefüllt mit dem zuletzt gespeicherten Satz (L)
     expect(find.text('Satz 1'), findsOneWidget);
     expect(feld('Gewicht'), '40');
     await tester.enterText(find.widgetWithText(TextField, 'Gewicht'), '42,5');
     await warte();
     await tippe(find.text('Satz speichern'));
     expect(find.text('✓ Satz 1 R gespeichert'), findsOneWidget);
-    expect(feld('Gewicht'), '40'); // wieder L: letzter Wert links
+    // [Änderung M3] I-34: wieder L, vorbefüllt mit dem zuletzt gespeicherten Satz (R)
+    expect(feld('Gewicht'), '42,5');
     final c3Saetze = await saetzeVon(c3);
     expect(c3Saetze.map((s) => (s.seite, s.satzNr, s.eingabewert)), [
       (Seite.L, 1, 40.0),

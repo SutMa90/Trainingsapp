@@ -1,6 +1,6 @@
 # WP3.4 – Report-Regeln (Logik, ohne Oberfläche)
 
-Stand: 05.12.2026 · Status: 🔄 gebaut, PC-Probe beim Nutzer (Vergleich mit den Chat-Auswertungen)
+Stand: 05.12.2026 · Status: 🔄 gebaut; PC-Probe: Beobachtung 1 entschieden (2-%-Regel), Vergleich mit den Chat-Auswertungen läuft weiter
 
 **Abnahmekriterium:** Automatische Tests mit synthetischen Sessions decken ab: mehr kg, gleiche kg mit mehr Wdh, Rückgang, stabil, L/R, assistiert, lbs/kg gemischt, neues Gerät, nicht gemachtes Gerät, erste Session am Standort. **Probe am PC** auf einer Kopie der Handy-Datenbank: Report-Text für alte Sessions mit vorhandener Chat-Auswertung (nur lokal) – der Nutzer vergleicht und meldet Abweichungen.
 
@@ -26,7 +26,7 @@ Datenschutz: hier nur Regeln und Befunde, keine Trainingswerte.
 - Werkzeug `app/tool/report_probe/main.dart`: nimmt die neueste Sicherung `Sicherungen/App-Datenbank_*.sqlite` (oder `--db`), arbeitet nur mit einer Kopie, schreibt alle Reports (oder `--datum …`) nach `Sicherungen/Probe/Report-Probe_<Datum>.txt` (gitignored, echte Daten).
 - **05.12.:** Lauf auf `App-Datenbank_Stand_2026-11-29_vor-0.2.14.sqlite`: 16 Reports (03.08.–29.11.), ohne Fehler. Vergleich mit den Chat-Auswertungen durch den Nutzer offen.
 - **Beobachtungen von Claude (zur Entscheidung beim Vergleich):**
-  1. **Einheitenwechsel:** Wird dasselbe Gewicht einmal in lbs und einmal in kg erfasst, entstehen Rundungsunterschiede (z. B. 80 lbs = 36,3 kg gegenüber 36 kg), die als Rückgang bzw. Fortschritt zählen. Vorschlag: bei Einheitenwechsel bis 2 % Unterschied als gleiches Gewicht werten.
+  1. **[entschieden 05.12.: Unterschiede unter 2 % gelten generell als gleich, siehe WP3.5] Einheitenwechsel:** Wird dasselbe Gewicht einmal in lbs und einmal in kg erfasst, entstehen Rundungsunterschiede (z. B. 80 lbs = 36,3 kg gegenüber 36 kg), die als Rückgang bzw. Fortschritt zählen. Vorschlag: bei Einheitenwechsel bis 2 % Unterschied als gleiches Gewicht werten.
   2. **Mehr Wdh, weniger kg (oder umgekehrt):** zählt heute strikt nach kg (z. B. 20 Wdh mit 5 kg weniger = Rückgang trotz mehr Volumen). Alternative: geschätztes Maximalgewicht (1RM nach Epley) als Vergleichsgrösse. Entscheid nach dem Vergleich mit den Chat-Auswertungen.
 
 ## Aufbau

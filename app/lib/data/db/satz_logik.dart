@@ -148,14 +148,11 @@ extension SatzLogik on Datenbank {
     Seite? seite,
   }) async {
     final nr = await naechsteSatzNr(sessionId, geraet.id, seite);
-    // [Änderung WP2.3] Zuerst derselbe Satz (Nr. + Seite) vom letzten Mal an
-    // diesem Gerät; gibt es den nicht, der zuletzt gespeicherte Satz.
-    final letztesMal =
-        await letzteSessionAmGeraet(geraet.id, ohneSessionId: sessionId);
-    final letzter = letztesMal?.saetze
-            .where((s) => s.satzNr == nr && s.seite == seite)
-            .firstOrNull ??
-        await letzterSatz(geraet.id, seite: seite);
+    // [Änderung M3] I-34 (Nutzerwunsch 29.11.2026, ersetzt WP2.3 Entscheid 1
+    // „pro Satz-Nr.“): immer der zuletzt gespeicherte Satz an diesem Gerät –
+    // Satz 1 ← letzter Satz der letzten Session, ab Satz 2 ← der vorherige
+    // Satz von heute; bei links/rechts unabhängig von der Seite.
+    final letzter = await letzterSatz(geraet.id);
     if (letzter == null) {
       return Vorbefuellung(einheit: geraet.einheit, satzNr: nr);
     }

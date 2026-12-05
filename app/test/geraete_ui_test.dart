@@ -298,18 +298,15 @@ void main() {
         ),
       );
       await tippe(find.text('Weiter'));
-      // Testschrift: jeder Buchstabe ist ein Quadrat – „Wieder aufnehmen“ wird
-      // bei 130 % breiter als der Bildschirm (am Handy passt es). Darum nur für
-      // die Zeit, in der der Hinweis besteht, Schrift 100 %, danach wieder 130 %.
-      tester.platformDispatcher.textScaleFactorTestValue = 1.0;
+      // [Änderung M3] WP3.5: Nach dem Beenden kommt der Report (keine
+      // Hinweisleiste mehr); „Fertig“ führt zur Startseite.
       await tippe(find.text('Session beenden'));
       expect(find.text('Wieder aufnehmen'), findsOneWidget);
+      await tippe(find.text('Fertig'));
       await tippe(find.byTooltip('Menü'));
       await tippe(find.text('Geräte'));
       expect(find.widgetWithText(AppBar, 'Geräte'), findsOneWidget);
       expect(find.text('Wieder aufnehmen'), findsNothing);
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-      await warte();
       await tippe(find.textContaining('X9'));
       expect(find.text('Gerät X9'), findsOneWidget);
       expect(find.text('Wieder aufnehmen'), findsNothing);
