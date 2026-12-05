@@ -9,6 +9,7 @@ Stand: 29.11.2026 · Status: **M0, M1 und M2 abgeschlossen – nächster Meilens
 - **Führende Quelle:** Sobald das Repository steht, wandern ROADMAP und Backlog nach `docs/` im Repository. Der Ordner bleibt nur Arbeitskopie.
 - **Keine KI** bis auf Weiteres; Auswertungen regelbasiert, als Text **und** Grafik.
 - **[Änderung M2] Versionierung bis V1:** `0.<Meilenstein>.<Testinstallation>` (z. B. `0.2.1`) – jede Testinstallation bekommt eine neue Nummer, sichtbar in der App; `1.0.0` = Version 1 fertig (Nutzerwunsch 13.11.2026).
+- **[Änderung 01.12.2026] Installationsprotokoll:** Jede Version wird in `docs/INSTALLATIONEN.md` mit Status erstellt / committet / gepusht / installiert / getestet geführt. Claude Code pflegt die Datei laufend; die Regeln stehen in `CLAUDE.md` im Projektordner (Nutzerwunsch 01.12.2026).
 Grundlage: `Trainings-App_Logikzusammenfassung.md`
 Ideen außerhalb von V1: siehe `IDEEN-BACKLOG.md`
 - **[Änderung 18.11.2026] Nach V1 (V1.x):** freie Gewichte (I-26), links + rechts gleichzeitig (I-28), Kachel-Abschnitte (I-29 Stufe 1), ggf. I-30. **V2:** Auswertungen (I-01, I-02, I-04, I-24), Cardio (I-17) und Export (I-15); danach Garmin-Import (I-27). Details im Backlog.
