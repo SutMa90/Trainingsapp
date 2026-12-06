@@ -30,3 +30,6 @@ Begriffe, wie sie in App, Doku und Code verwendet werden. Neue Begriffe werden l
 | **Sicherungskopie** | Kopie der Excel bzw. der App-Datenbank, die vor jedem Schreiben angelegt und nie gelöscht wird. Der Dateiname trägt das Datum der letzten Trainings-Session. |
 | **Probelauf** | Rückübertragung, die nur zeigt, was ergänzt würde, ohne zu schreiben. |
 | **Stichtag / Umstieg** | Moment, ab dem die App die Quelle ist: letzter Import aus der Excel, danach nie mehr deinstallieren. |
+| **Session-Report** | [M3] Auswertung einer Session (F9): Vergleich pro Gerät mit dem letzten Mal (Fortschritt / stabil / Rückgang / neu), Tage seit der letzten Session, nicht gemachte Geräte, Auffälligkeiten; als Text und Grafik. Öffnet sich nach „Session beenden“ und über „Report“ in der Session-Ansicht. |
+| **Top-Satz** | [M3] Satz eines Geräts in einer Session mit dem höchsten effektiven Gewicht (bei Gleichstand mehr Wdh). Grundlage der Einstufung im Report. Unterschiede unter 2 % gelten als gleiches Gewicht. |
+| **Volumen** | [M3] Summe aus effektivem Gewicht × Wdh aller Sätze eines Geräts in einer Session; entscheidet bei gleichem Top-Satz (±5 % = stabil). |

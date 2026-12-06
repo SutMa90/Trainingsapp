@@ -1,4 +1,4 @@
-// [Änderung M3] WP3.5 Session-Report in der App: nach „Session beenden“ und
+// [Änderung M3] WP3.5/3.6 Session-Report in der App (Text und Grafik): nach „Session beenden“ und
 // aus der Session-Ansicht; Handy-Simulation, hell und dunkel.
 
 import 'dart:math' as math;
@@ -11,6 +11,7 @@ import 'package:trainingsapp/data/db/datenbank.dart';
 import 'package:trainingsapp/data/db/report_logik.dart';
 import 'package:trainingsapp/data/db/session_logik.dart';
 import 'package:trainingsapp/main.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:trainingsapp/ui/session_report.dart';
 
 double kontrast(Color a, Color b) {
@@ -105,21 +106,45 @@ void main() {
 
       // Beenden → Report
       await tippe(find.text('Session beenden'));
-      expect(find.text('Report · 13.11.2026 · Nordstadt'), findsOneWidget);
+      expect(find.text('13.11.2026 · Nordstadt'), findsOneWidget);
       expect(find.text('3 Tage seit der letzten Session (10.11.2026, Nordstadt)'), findsOneWidget);
-      expect(find.text('Fortschritt (1)'), findsOneWidget);
-      expect(find.text('A1 Leg Press'), findsOneWidget);
-      expect(find.text('heute 10 × 55 kg'), findsOneWidget);
-      expect(find.text('letztes Mal 10 × 50 kg'), findsOneWidget);
-      expect(find.text('Höchstwert'), findsOneWidget);
-      expect(find.text('Rückgang (1)'), findsOneWidget);
-      expect(find.text('Volumen −50 % · 1 statt 2 Sätze'), findsOneWidget);
+
+      // [Änderung M3] WP3.6 Grafik (oben): Balkenfarbe = Einstufung, Varianten A und B
+      BarChartData grafik() => tester.widget<BarChart>(find.byType(BarChart)).data;
+      final f = Theme.of(tester.element(find.byType(BarChart))).colorScheme;
+      void farbenWieText() {
+        expect(grafik().barGroups.length, 2, reason: 'A1 und A3; X1 fehlt heute');
+        expect(grafik().barGroups[0].barRods.last.color, einstufungFarbe(Einstufung.fortschritt, f));
+        expect(grafik().barGroups[1].barRods.last.color, einstufungFarbe(Einstufung.rueckgang, f));
+      }
+
+      farbenWieText();
+      expect(grafik().barGroups[0].barRods.map((s) => s.toY), [50, 55]);
+      expect(grafik().barGroups[0].barRods.first.color, Colors.transparent, reason: 'letztes Mal = Umriss');
+      await tippe(find.text('B'));
+      farbenWieText();
+      expect(grafik().barGroups[0].barRods.single.toY, closeTo(10, 0.01), reason: '+10 %');
+      expect(grafik().barGroups[1].barRods.single.toY, -1.5, reason: 'gleiches Gewicht, Rückgang');
+      await tippe(find.text('A'));
+      expect(grafik().barGroups[0].barRods.length, 2);
+
+      // Text unter der Grafik (Liste wird nach unten gescrollt)
+      Future<void> sichtbar(String t) async {
+        await tester.scrollUntilVisible(find.text(t), 100, scrollable: find.byType(Scrollable).last);
+        expect(find.text(t), findsOneWidget);
+      }
+
+      await sichtbar('Fortschritt (1)');
       farbeLesbar('Fortschritt (1)');
+      await sichtbar('A1 Leg Press');
+      await sichtbar('heute 10 × 55 kg');
+      await sichtbar('letztes Mal 10 × 50 kg');
+      await sichtbar('Höchstwert');
+      await sichtbar('Rückgang (1)');
       farbeLesbar('Rückgang (1)');
-      await tester.scrollUntilVisible(find.text('X1 Rudern'), 200,
-          scrollable: find.byType(Scrollable).last);
-      expect(find.text('Nicht gemacht'), findsOneWidget);
-      expect(find.text('X1 Rudern'), findsOneWidget);
+      await sichtbar('Volumen −50 % · 1 statt 2 Sätze');
+      await sichtbar('Nicht gemacht');
+      await sichtbar('X1 Rudern');
       ueberAndroidTasten('Wieder aufnehmen');
       ueberAndroidTasten('Fertig');
 
@@ -127,14 +152,14 @@ void main() {
       await tippe(find.text('Wieder aufnehmen'));
       expect(find.text('Nordstadt · 13.11.2026'), findsOneWidget);
       await tippe(find.text('Session beenden'));
-      expect(find.text('Report · 13.11.2026 · Nordstadt'), findsOneWidget);
+      expect(find.text('13.11.2026 · Nordstadt'), findsOneWidget);
       await tippe(find.text('Fertig'));
       expect(find.text('Session starten'), findsOneWidget);
 
       // Aus der Session-Ansicht: Report ohne „Fertig“/„Wieder aufnehmen“
       await tippe(find.text('10.11.2026'));
       await tippe(find.byTooltip('Report'));
-      expect(find.text('Report · 10.11.2026 · Nordstadt'), findsOneWidget);
+      expect(find.text('10.11.2026 · Nordstadt'), findsOneWidget);
       expect(find.text('Erste Session.'), findsOneWidget);
       expect(find.text('Neu (erstes Mal an diesem Gerät) (3)'), findsOneWidget);
       farbeLesbar('Neu (erstes Mal an diesem Gerät) (3)');

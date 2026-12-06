@@ -6,6 +6,7 @@ import '../data/db/report_text.dart';
 import '../data/db/session_logik.dart';
 import 'format.dart';
 import 'laufende_session.dart';
+import 'report_grafik.dart';
 
 /// [Änderung M3] WP3.5 Farbe einer Einstufung, in hell und dunkel mit
 /// Kontrast ≥ 3 : 1 zum Hintergrund (Vorschlag: grün / grau / orange / Akzent).
@@ -88,15 +89,24 @@ class _SessionReportSeiteState extends State<SessionReportSeite> {
       future: _report,
       builder: (context, snap) {
         final r = snap.data;
-        final titel = r == null
-            ? 'Report'
-            : 'Report · ${formatDatum(r.session.datum)} · ${r.standort.name}';
+        // [Änderung WP3.6] zweizeilig: bei grosser Schrift wurde der Ort abgeschnitten
+        final untertitel =
+            r == null ? null : '${formatDatum(r.session.datum)} · ${r.standort.name}';
         final wiederAufnehmen = widget.nachBeenden &&
             r != null &&
             r.session.abgeschlossen &&
             r.session.datum == isoDatum(widget.jetzt());
         return Scaffold(
-          appBar: AppBar(title: Text(titel)),
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Report'),
+                if (untertitel != null)
+                  Text(untertitel, style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
           bottomNavigationBar: widget.nachBeenden
               ? SafeArea(
                   child: Padding(
@@ -157,6 +167,9 @@ class _ReportInhalt extends StatelessWidget {
         child: Text(reportKopf(r).join('\n'), style: text.bodyLarge),
       ),
     ];
+
+    // [Änderung M3] WP3.6: Grafik unter dem Kopf
+    kinder.add(ReportGrafikBlock(report: r));
 
     for (final e in Einstufung.values) {
       final liste = r.mit(e);

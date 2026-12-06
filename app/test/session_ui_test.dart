@@ -94,7 +94,7 @@ void main() {
     // [Änderung M3] WP3.5: Beenden → Report mit „Wieder aufnehmen“ und „Fertig“
     await tester.tap(find.text('Session beenden'));
     await warte();
-    expect(find.text('Report · 13.11.2026 · Südstadt'), findsOneWidget);
+    expect(find.text('13.11.2026 · Südstadt'), findsOneWidget);
     expect(find.text('Fertig'), findsOneWidget);
     await tester.tap(find.text('Wieder aufnehmen'));
     await warte();
