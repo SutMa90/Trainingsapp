@@ -1,6 +1,6 @@
 # WP3.5 – Report als Text in der App (+ I-34 Vorbefüllung)
 
-Stand: 05.12.2026 · Status: 🔄 0.3.0 auf dem Handy, Test durch den Nutzer offen
+Stand: 06.12.2026 · Status: ✅ abgenommen 06.12. (0.3.0)
 
 **Abnahmekriterium:** Am Handy: nach „Session beenden“ erscheint der Report; „Wieder aufnehmen“ geht weiterhin; jede Session in der Session-Ansicht hat „Report“ und zeigt denselben Inhalt wie die PC-Probe; Oberflächentests in Handy-Simulation, hell **und** dunkel.
 
@@ -33,3 +33,4 @@ Stand: 05.12.2026 · Status: 🔄 0.3.0 auf dem Handy, Test durch den Nutzer off
 ## Ergebnis
 - `flutter test`: 120 von 120 grün; `flutter analyze`: keine Befunde; Android-Debug-Build 0.3.0+16 erfolgreich.
 - **Handy 05.12.:** Sicherung `Sicherungen/App-Datenbank_Stand_2026-12-05_vor-0.3.0.sqlite` (geprüft: lesbar, DB-Version 4, 16 Sessions, 355 Sätze, 31 Geräte, keine laufende) → 0.3.0 „drüber“ installiert, Version am Handy ausgelesen (0.3.0, Build 16); Daten danach unverändert. Test durch den Nutzer offen.
+- **Test durch den Nutzer (06.12.):** ohne echtes Training mit einer Test-Session geprüft (Report nach Beenden, Wieder aufnehmen, Report aus der Session-Ansicht, Vorbefüllung) – „alles geprüft und passt“; die Test-Session hat der Nutzer danach wieder gelöscht. ✅

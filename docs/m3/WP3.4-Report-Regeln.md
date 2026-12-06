@@ -1,6 +1,6 @@
 # WP3.4 – Report-Regeln (Logik, ohne Oberfläche)
 
-Stand: 05.12.2026 · Status: 🔄 gebaut; PC-Probe: Beobachtung 1 entschieden (2-%-Regel), Vergleich mit den Chat-Auswertungen läuft weiter
+Stand: 06.12.2026 · Status: ✅ abgenommen 06.12. (PC-Probe geprüft; 2-%-Regel daraus; Frage 1RM offen)
 
 **Abnahmekriterium:** Automatische Tests mit synthetischen Sessions decken ab: mehr kg, gleiche kg mit mehr Wdh, Rückgang, stabil, L/R, assistiert, lbs/kg gemischt, neues Gerät, nicht gemachtes Gerät, erste Session am Standort. **Probe am PC** auf einer Kopie der Handy-Datenbank: Report-Text für alte Sessions mit vorhandener Chat-Auswertung (nur lokal) – der Nutzer vergleicht und meldet Abweichungen.
 
