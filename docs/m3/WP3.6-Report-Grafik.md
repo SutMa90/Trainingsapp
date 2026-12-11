@@ -1,6 +1,6 @@
 # WP3.6 – Report-Grafik (F9 soll)
 
-Stand: 06.12.2026 · Status: 🔄 0.3.1 gebaut – Nutzer wählt Variante A oder B am Handy
+Stand: 11.12.2026 · Status: 🔄 0.3.2 gebaut (Korrektur Beschriftung) – Nutzer wählt Variante A oder B am Handy
 
 **Abnahmekriterium:** Zwei Varianten am Handy gezeigt, Nutzer wählt eine; jede Balkenfarbe entspricht der Einstufung im Text; Farben in hell und dunkel mit Kontrast ≥ 3 : 1 zum Hintergrund; Tests grün.
 
@@ -29,3 +29,11 @@ Stand: 06.12.2026 · Status: 🔄 0.3.1 gebaut – Nutzer wählt Variante A oder
 ## Ergebnis
 - `flutter test`: 120 von 120 grün (Report-Oberflächentest erweitert); `flutter analyze`: keine Befunde; Android-Debug-Build 0.3.1+17 erfolgreich.
 - Vorab am PC als Bild geprüft (hell/dunkel, A/B, mit synthetischen Daten): Beschriftung lesbar, Farben unterscheidbar.
+
+## [Änderung 0.3.2] Befund in der Vorschau (11.12.2026) und Korrektur
+- **Befund des Nutzers** (Vorschaubilder 0.3.1, vor der Installation): Die Zahlen über der Grafik (0 bis 120) wurden teilweise von der Grafik überdeckt; unten war ein Teil abgeschnitten.
+- **Ursache:** Der Platz für die Achsenzahlen war fest (22 Punkte) und bei Schrift 130 % zu klein – die untere Hälfte der Ziffern lag unter den Balken. Die letzte Zahl (120 bzw. +20 %) steht mittig auf dem Rand und ragte rechts hinaus. Der Abschnitt unten war nur der Bildschirmrand (die Seite scrollt) – kein Fehler.
+- **Korrektur:** Platz für Achsenzahlen und Gerätenamen wird aus der tatsächlichen Textgrösse berechnet (folgt der Schriftgrösse des Handys); rechts ein Rand von einer halben Zahlbreite; Zeilenhöhe wächst mit der Schrift; „−“ als Minuszeichen. Am PC als Bild in dreifacher Auflösung geprüft (hell/dunkel, A/B).
+- **Test:** `report_ui_test.dart` prüft in A und B, dass jede Beschriftung im sichtbaren Bereich liegt und keine Achsenzahl in die Balken ragt. Gegenprobe: Mit der Grafik von 0.3.1 schlägt der Test fehl („60 rechts abgeschnitten“).
+- `flutter test`: 120 von 120 grün; `flutter analyze`: keine Befunde; Build 0.3.2+18.
+- **Lehre (Retrospektive):** Vorschaubilder mit echter Schrift in voller Auflösung selbst genau ansehen, bevor sie an den Nutzer gehen; Platz für Beschriftungen nie fest, sondern aus der Schriftgrösse.

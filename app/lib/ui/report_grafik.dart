@@ -35,6 +35,26 @@ double grafikWertB(GeraetVergleich v) {
   };
 }
 
+/// Beschriftung der Werte-Achse: A `0`, `20` …; B `−20 %`, `0 %`, `+10 %`.
+String achsText(double w, bool a) {
+  if (a) return formatZahl(w, stellen: 0);
+  final z = formatZahl(w.abs(), stellen: 0);
+  return w > 0 ? '+$z %' : w < 0 ? '−$z %' : '0 %';
+}
+
+/// Grösse eines Textes mit der Schriftgrösse des Handys (z. B. 130 %).
+Size textGroesse(BuildContext context, String t, TextStyle? stil) {
+  final p = TextPainter(
+    text: TextSpan(text: t, style: stil),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final s = p.size;
+  p.dispose();
+  return s;
+}
+
 class ReportGrafik extends StatelessWidget {
   const ReportGrafik({super.key, required this.vergleiche, required this.variante});
 
@@ -88,11 +108,35 @@ class ReportGrafik extends StatelessWidget {
     final schrittA = maxKg > 60 ? 20.0 : 10.0;
     final grenzeA = math.max(schrittA, (maxKg * 1.04 / schrittA).ceil() * schrittA);
 
+    // [Änderung 0.3.2] Platz für die Beschriftung aus der echten Textgrösse
+    // (Schrift 130 %): Die Zahlen der Achse wurden unten von den Balken
+    // überdeckt, die letzte Zahl rechts abgeschnitten (Rückmeldung 11.12.).
+    final achsStil = text.labelSmall?.copyWith(color: farben.onSurfaceVariant);
+    final geraetStil = text.labelMedium;
+    final schritt = a ? schrittA : grenzeB / 2;
+    final achsWerte = [
+      for (var w = a ? 0.0 : -grenzeB; w <= (a ? grenzeA : grenzeB) + 0.001; w += schritt) w,
+    ];
+    final achsGroessen = [for (final w in achsWerte) textGroesse(context, achsText(w, a), achsStil)];
+    final achsHoehe = achsGroessen.fold<double>(0, (m, s) => math.max(m, s.height));
+    final geraetGroessen = [
+      for (final v in vergleiche) textGroesse(context, beschriftung(v), geraetStil),
+    ];
+    final geraetBreite = geraetGroessen.fold<double>(0, (m, s) => math.max(m, s.width));
+    final geraetHoehe = geraetGroessen.fold<double>(0, (m, s) => math.max(m, s.height));
+    // Links: Gerätenamen; die erste Achsenzahl (z. B. „−20 %“) ragt zur Hälfte
+    // in diesen Bereich. Rechts: halbe Breite der letzten Achsenzahl.
+    final links = math.max(geraetBreite + 10, achsGroessen.first.width / 2 + 4);
+    final rechts = achsGroessen.last.width / 2 + 4;
+    final zeile = math.max(a ? 26.0 : 22.0, geraetHoehe + 6);
+    final oben = achsHoehe + 8;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: vergleiche.length * (a ? 26.0 : 22.0) + 36,
+        Container(
+          height: vergleiche.length * zeile + oben + 4,
+          padding: EdgeInsets.only(right: rechts),
           child: BarChart(
             BarChartData(
               rotationQuarterTurns: 1,
@@ -117,27 +161,25 @@ class ReportGrafik extends StatelessWidget {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 22,
-                    interval: a ? schrittA : grenzeB / 2,
+                    reservedSize: oben,
+                    interval: schritt,
                     getTitlesWidget: (w, meta) => SideTitleWidget(
                       meta: meta,
-                      child: Text(
-                        a ? formatZahl(w, stellen: 0) : '${w > 0 ? '+' : ''}${formatZahl(w, stellen: 0)} %',
-                        style: text.labelSmall?.copyWith(color: farben.onSurfaceVariant),
-                      ),
+                      space: 4,
+                      child: Text(achsText(w, a), style: achsStil, softWrap: false),
                     ),
                   ),
                 ),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 44,
+                    reservedSize: links,
                     getTitlesWidget: (w, meta) {
                       final i = w.toInt();
                       if (i < 0 || i >= vergleiche.length) return const SizedBox.shrink();
                       return SideTitleWidget(
                         meta: meta,
-                        child: Text(beschriftung(vergleiche[i]), style: text.labelMedium),
+                        child: Text(beschriftung(vergleiche[i]), style: geraetStil, softWrap: false),
                       );
                     },
                   ),

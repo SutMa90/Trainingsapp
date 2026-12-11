@@ -118,11 +118,33 @@ void main() {
         expect(grafik().barGroups[1].barRods.last.color, einstufungFarbe(Einstufung.rueckgang, f));
       }
 
+      // [Änderung 0.3.2] Beschriftung nicht überdeckt und nicht abgeschnitten
+      // (Rückmeldung 11.12.: Achsenzahlen unten verdeckt, letzte Zahl rechts
+      // abgeschnitten).
+      void beschriftungFrei() {
+        Rect rechteck(Finder f) => tester.getRect(f);
+        Finder imDiagramm(Finder f) => find.descendant(of: find.byType(BarChart), matching: f);
+        final geraetOben = rechteck(imDiagramm(find.text('A1'))).top;
+        final texte = imDiagramm(find.byType(Text)).evaluate().toList();
+        expect(texte.length, greaterThan(4));
+        for (final e in texte) {
+          final t = (e.widget as Text).data!;
+          final r = tester.getRect(find.byWidget(e.widget));
+          expect(r.left, greaterThanOrEqualTo(16 - 0.5), reason: '„$t“ links abgeschnitten');
+          expect(r.right, lessThanOrEqualTo(360 - 16 + 0.5), reason: '„$t“ rechts abgeschnitten');
+          if (t != 'A1' && t != 'A3') {
+            expect(r.bottom, lessThanOrEqualTo(geraetOben), reason: 'Achsenzahl „$t“ von den Balken überdeckt');
+          }
+        }
+      }
+
+      beschriftungFrei();
       farbenWieText();
       expect(grafik().barGroups[0].barRods.map((s) => s.toY), [50, 55]);
       expect(grafik().barGroups[0].barRods.first.color, Colors.transparent, reason: 'letztes Mal = Umriss');
       await tippe(find.text('B'));
       farbenWieText();
+      beschriftungFrei();
       expect(grafik().barGroups[0].barRods.single.toY, closeTo(10, 0.01), reason: '+10 %');
       expect(grafik().barGroups[1].barRods.single.toY, -1.5, reason: 'gleiches Gewicht, Rückgang');
       await tippe(find.text('A'));
