@@ -1,6 +1,6 @@
 # WP3.7 – Zeiten im Report (aus I-31)
 
-Stand: 12.12.2026 · Status: 🔄 0.3.3 gebaut – sichtbar ab dem ersten Training mit Zeitstempeln
+Stand: 12.12.2026 · Status: 🔄 0.3.3 auf dem Handy – sichtbar ab dem ersten Training mit Zeitstempeln
 
 **Abnahmekriterium:** Tests: ohne Zeiten (importiert) kein Zeitblock, mit Zeiten richtige Dauer/Ø Pause; am Handy nach dem ersten Training mit 0.2.14+ sichtbar.
 
@@ -27,3 +27,4 @@ Stand: 12.12.2026 · Status: 🔄 0.3.3 gebaut – sichtbar ab dem ersten Traini
 
 ## Ergebnis
 - `flutter test`: 123 von 123 grün; `flutter analyze`: keine Befunde; Build 0.3.3+19. Vorab als Bild geprüft (synthetische Zeiten).
+- **Handy 12.12.:** Sicherung `Sicherungen/App-Datenbank_Stand_2026-12-12_vor-0.3.3.sqlite` (geprüft: lesbar, DB-Version 4, 16 Sessions, 355 Sätze, 31 Geräte, keine laufende) → 0.3.3 „drüber“ installiert, Version am Handy ausgelesen (0.3.3, Build 19); Daten danach unverändert. Test im nächsten Training offen.
