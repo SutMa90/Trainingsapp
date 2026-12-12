@@ -1,6 +1,6 @@
 # WP3.6 – Report-Grafik (F9 soll)
 
-Stand: 11.12.2026 · Status: 🔄 0.3.2 gebaut (Korrektur Beschriftung) – Nutzer wählt Variante A oder B am Handy
+Stand: 12.12.2026 · Status: 🔄 0.3.2 auf dem Handy – Nutzer wählt Variante A oder B
 
 **Abnahmekriterium:** Zwei Varianten am Handy gezeigt, Nutzer wählt eine; jede Balkenfarbe entspricht der Einstufung im Text; Farben in hell und dunkel mit Kontrast ≥ 3 : 1 zum Hintergrund; Tests grün.
 
@@ -37,3 +37,4 @@ Stand: 11.12.2026 · Status: 🔄 0.3.2 gebaut (Korrektur Beschriftung) – Nutz
 - **Test:** `report_ui_test.dart` prüft in A und B, dass jede Beschriftung im sichtbaren Bereich liegt und keine Achsenzahl in die Balken ragt. Gegenprobe: Mit der Grafik von 0.3.1 schlägt der Test fehl („60 rechts abgeschnitten“).
 - `flutter test`: 120 von 120 grün; `flutter analyze`: keine Befunde; Build 0.3.2+18.
 - **Lehre (Retrospektive):** Vorschaubilder mit echter Schrift in voller Auflösung selbst genau ansehen, bevor sie an den Nutzer gehen; Platz für Beschriftungen nie fest, sondern aus der Schriftgrösse.
+- **Handy 12.12.:** USB-Debugging musste am Handy neu freigegeben werden (Meldung „unauthorized“). Sicherung `Sicherungen/App-Datenbank_Stand_2026-12-12_vor-0.3.2.sqlite` (geprüft: lesbar, DB-Version 4, 16 Sessions, 355 Sätze, 31 Geräte, keine laufende) → 0.3.2 „drüber“ installiert, Version am Handy ausgelesen (0.3.2, Build 18); Daten danach unverändert. Wahl der Variante durch den Nutzer offen.
