@@ -6,4 +6,4 @@
 /// Installation, sonst lässt sich die App nicht „drüber“ installieren.
 library;
 
-const appVersion = '0.3.2';
+const appVersion = '0.3.3';

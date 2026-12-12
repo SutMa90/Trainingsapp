@@ -53,6 +53,32 @@ List<String> reportKopf(SessionReport r) {
   return zeilen;
 }
 
+/// `2:15 min` (Minuten:Sekunden), ab einer Stunde `1:02:05 h`.
+String formatMinSek(Duration d) {
+  final s = d.inSeconds;
+  String zwei(int n) => n.toString().padLeft(2, '0');
+  return s >= 3600
+      ? '${s ~/ 3600}:${zwei((s % 3600) ~/ 60)}:${zwei(s % 60)} h'
+      : '${s ~/ 60}:${zwei(s % 60)} min';
+}
+
+String _zeitenText(SessionZeiten z) => [
+      formatDauer(z.dauer),
+      if (z.abschnitte > 1) '${z.abschnitte} Abschnitte',
+      if (z.schnittPause != null) 'Ø Pause ${formatMinSek(z.schnittPause!)}',
+    ].join(' · ');
+
+/// [Änderung M3] WP3.7 Zeilen zu Dauer und Pausen (leer ohne Zeitangaben).
+List<String> reportZeiten(SessionReport r) {
+  final z = r.zeiten;
+  if (z == null) return const [];
+  return [
+    'Dauer ${_zeitenText(z)}',
+    if (r.zeitenVorher != null)
+      'Letztes Mal (${formatDatum(r.zeitenVorherSession!.datum)}): ${_zeitenText(r.zeitenVorher!)}',
+  ];
+}
+
 /// Eine Zeile pro Gerät (und Seite) für die Gruppen Fortschritt/stabil/Rückgang/neu.
 String reportZeile(GeraetVergleich v) {
   final teile = <String>['${reportGeraet(v.geraet, v.seite)}: ${reportSatz(v.topHeute, v.geraet)}'];
@@ -84,7 +110,8 @@ const einstufungTitel = {
 String reportAlsText(SessionReport r) {
   final b = StringBuffer()
     ..writeln('Report ${formatDatum(r.session.datum)} · ${r.standort.name}')
-    ..writeAll(reportKopf(r).map((z) => '$z\n'));
+    ..writeAll(reportKopf(r).map((z) => '$z\n'))
+    ..writeAll(reportZeiten(r).map((z) => '$z\n'));
   for (final e in Einstufung.values) {
     final liste = r.mit(e);
     if (liste.isEmpty) continue;

@@ -166,6 +166,27 @@ class _ReportInhalt extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
         child: Text(reportKopf(r).join('\n'), style: text.bodyLarge),
       ),
+      // [Änderung M3] WP3.7: Dauer, Abschnitte, Ø Pause (nur mit Zeitangaben)
+      if (reportZeiten(r).isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.schedule, size: 20, color: farben.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Expanded(
+                // Zahl und Einheit nicht trennen („3:01 min“), nur bei „·“ umbrechen
+                child: Text(
+                  reportZeiten(r)
+                      .map((z) => z.split(' · ').map((t) => t.replaceAll(' ', ' ')).join(' · '))
+                      .join('\n'),
+                  style: text.bodyMedium?.copyWith(color: farben.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
     ];
 
     // [Änderung M3] WP3.6: Grafik unter dem Kopf

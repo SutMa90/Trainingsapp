@@ -19,6 +19,7 @@ import 'package:drift/drift.dart';
 
 import 'datenbank.dart';
 import 'satz_logik.dart' show vergleicheKuerzel;
+import 'session_logik.dart' show ausZeitText, dauerDerAbschnitte;
 
 /// Spielraum für „stabil“ beim Volumen (in Prozent).
 const stabilVolumenProzent = 5.0;
@@ -161,6 +162,12 @@ class SessionReport {
   /// Weitere Geräte am Standort, seit mehr als 4 Wochen nicht gemacht.
   final List<NichtGemacht> laengerNichtGemacht;
 
+  /// [Änderung M3] WP3.7 Zeiten dieser Session (null = ohne Zeitangaben,
+  /// z. B. importiert) und der letzten früheren Session mit Zeiten.
+  final SessionZeiten? zeiten;
+  final SessionZeiten? zeitenVorher;
+  final TrainingsSession? zeitenVorherSession;
+
   const SessionReport({
     required this.session,
     required this.standort,
@@ -170,6 +177,9 @@ class SessionReport {
     required this.vergleiche,
     required this.nichtGemacht,
     required this.laengerNichtGemacht,
+    this.zeiten,
+    this.zeitenVorher,
+    this.zeitenVorherSession,
   });
 
   int? get tageSeitLetzterSession =>
@@ -314,6 +324,28 @@ extension ReportLogik on Datenbank {
         ? a.tage.compareTo(b.tage)
         : vergleicheKuerzel(a.geraet.kuerzel, b.geraet.kuerzel));
 
+    // [Änderung M3] WP3.7 Zeiten: diese Session und die letzte frühere
+    // Session mit Zeitangaben (egal an welchem Standort).
+    Future<SessionZeiten?> zeitenVon(int id) async => sessionZeiten(
+          await (select(saetze)
+                ..where((x) => x.sessionId.equals(id))
+                ..orderBy([(x) => OrderingTerm.asc(x.id)]))
+              .get(),
+          await (select(sessionAbschnitte)
+                ..where((a) => a.sessionId.equals(id))
+                ..orderBy([(a) => OrderingTerm.asc(a.nr)]))
+              .get(),
+        );
+    final zeiten = await zeitenVon(session.id);
+    final mitZeiten = (await (selectOnly(sessionAbschnitte, distinct: true)
+              ..addColumns([sessionAbschnitte.sessionId]))
+            .map((r) => r.read(sessionAbschnitte.sessionId)!)
+            .get())
+        .toSet();
+    final zeitenVorherSession = frueher.where((s) => mitZeiten.contains(s.id)).firstOrNull;
+    final zeitenVorher =
+        zeitenVorherSession == null ? null : await zeitenVon(zeitenVorherSession.id);
+
     return SessionReport(
       session: session,
       standort: standort,
@@ -324,6 +356,9 @@ extension ReportLogik on Datenbank {
       vergleiche: vergleiche,
       nichtGemacht: nichtGemacht,
       laengerNichtGemacht: laenger,
+      zeiten: zeiten,
+      zeitenVorher: zeitenVorher,
+      zeitenVorherSession: zeitenVorherSession,
     );
   }
 }
@@ -332,3 +367,45 @@ bool _gleicheMenge(Set<Einheit> a, Set<Einheit> b) => a.length == b.length && a.
 
 String _einheiten(Set<Einheit> e) =>
     (e.map((x) => x.name).toList()..sort()).join(' und ');
+
+/// [Änderung M3] WP3.7 Zeiten einer Session aus I-31 (Zeitstempel).
+class SessionZeiten {
+  /// Summe der beendeten Abschnitte.
+  final Duration dauer;
+  final int abschnitte;
+
+  /// Pausen zwischen zwei Sätzen im selben Abschnitt.
+  final List<Duration> pausen;
+
+  const SessionZeiten({required this.dauer, required this.abschnitte, required this.pausen});
+
+  /// Durchschnittliche Pause; null ohne Pausen.
+  Duration? get schnittPause => pausen.isEmpty
+      ? null
+      : Duration(seconds: (pausen.fold<int>(0, (s, p) => s + p.inSeconds) / pausen.length).round());
+}
+
+/// Zeiten aus Sätzen (in Erfassungsreihenfolge) und Abschnitten; null, wenn
+/// die Session keine beendeten Abschnitte hat (alt/importiert).
+/// Pause = Abstand zum vorherigen Satz im selben Abschnitt (wie die Anzeige
+/// „18:42 · +2:15“). Vorschlag: Sätze mit derselben Sekunde (z. B. „wie
+/// letztes Mal“) zählen nicht als Pause.
+SessionZeiten? sessionZeiten(List<Satz> saetze, List<SessionAbschnitt> abschnitte) {
+  final dauer = dauerDerAbschnitte(abschnitte);
+  if (dauer == null) return null;
+  final starts = abschnitte.map((a) => a.start).toList()..sort();
+  final pausen = <Duration>[];
+  String? vorher;
+  for (final s in saetze) {
+    final z = s.zeitpunkt;
+    if (z == null) continue;
+    final v = vorher;
+    vorher = z;
+    if (v == null) continue;
+    if (starts.any((st) => st.compareTo(v) > 0 && st.compareTo(z) <= 0)) continue;
+    final a = ausZeitText(v), b = ausZeitText(z);
+    if (a == null || b == null || !b.isAfter(a)) continue;
+    pausen.add(b.difference(a));
+  }
+  return SessionZeiten(dauer: dauer, abschnitte: abschnitte.length, pausen: pausen);
+}

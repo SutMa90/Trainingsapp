@@ -108,8 +108,10 @@ void main() {
       await tippe(find.text('Session beenden'));
       expect(find.text('13.11.2026 · Nordstadt'), findsOneWidget);
       expect(find.text('3 Tage seit der letzten Session (10.11.2026, Nordstadt)'), findsOneWidget);
+      // [Änderung M3] WP3.7: Dauer aus dem Abschnitt 18:00–19:00 (Sätze ohne Zeit → keine Pause)
+      expect(find.text('Dauer\u00A01\u00A0h'), findsOneWidget);
 
-      // [Änderung M3] WP3.6 Grafik (oben): Balkenfarbe = Einstufung, Varianten A und B
+      // [Änderung M3] WP3.6 Grafik (oben, Variante A): Balkenfarbe = Einstufung
       BarChartData grafik() => tester.widget<BarChart>(find.byType(BarChart)).data;
       final f = Theme.of(tester.element(find.byType(BarChart))).colorScheme;
       void farbenWieText() {
@@ -142,13 +144,7 @@ void main() {
       farbenWieText();
       expect(grafik().barGroups[0].barRods.map((s) => s.toY), [50, 55]);
       expect(grafik().barGroups[0].barRods.first.color, Colors.transparent, reason: 'letztes Mal = Umriss');
-      await tippe(find.text('B'));
-      farbenWieText();
-      beschriftungFrei();
-      expect(grafik().barGroups[0].barRods.single.toY, closeTo(10, 0.01), reason: '+10 %');
-      expect(grafik().barGroups[1].barRods.single.toY, -1.5, reason: 'gleiches Gewicht, Rückgang');
-      await tippe(find.text('A'));
-      expect(grafik().barGroups[0].barRods.length, 2);
+      expect(find.text('B'), findsNothing, reason: 'Schalter A/B entfernt (Variante A gewählt)');
 
       // Text unter der Grafik (Liste wird nach unten gescrollt)
       Future<void> sichtbar(String t) async {

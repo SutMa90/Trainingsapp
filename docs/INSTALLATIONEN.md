@@ -13,7 +13,8 @@ Massgebend für die aktuelle Version ist `app/pubspec.yaml` (`version: <Anzeige>
 
 | Version | Build | Erstellt | Commit | Gepusht | Installiert | Getestet | Inhalt / Bemerkung |
 |---|---|---|---|---|---|---|---|
-| 0.3.2 | 18 | 11.12. | 0e90fa9 | 11.12. | 12.12. (Sicherung vor-0.3.2, DB 4 unverändert; versionName 0.3.2 ausgelesen) | ⏳ offen (Wahl Variante A/B) | WP3.6 Korrektur: Platz für Achsenzahlen und Gerätenamen aus der echten Schriftgrösse, rechter Rand für die letzte Zahl, Minuszeichen „−“; Test gegen verdeckte/abgeschnittene Beschriftung |
+| 0.3.3 | 19 | 12.12. | offen | offen | offen | offen | WP3.6 nur Variante A (Schalter entfernt); WP3.7 Zeiten im Report (Dauer, Abschnitte, Ø Pause, Vergleich) |
+| 0.3.2 | 18 | 11.12. | 0e90fa9 | 11.12. | 12.12. (Sicherung vor-0.3.2, DB 4 unverändert; versionName 0.3.2 ausgelesen) | ✅ 12.12. (Beschriftung ok; Variante A gewählt) | WP3.6 Korrektur: Platz für Achsenzahlen und Gerätenamen aus der echten Schriftgrösse, rechter Rand für die letzte Zahl, Minuszeichen „−“; Test gegen verdeckte/abgeschnittene Beschriftung |
 | 0.3.1 | 17 | 06.12. | 8e84d33 | 06.12. | – (nicht installiert: Befund in der Vorschau, → 0.3.2) | ❌ 11.12. Befund in den Vorschaubildern: Achsenzahlen unten von den Balken verdeckt, letzte Zahl rechts abgeschnitten → 0.3.2 | WP3.6 Report-Grafik, Varianten A und B zur Wahl (Schalter im Report); Titel zweizeilig |
 | 0.3.0 | 16 | 05.12. | 1873a26 | 05.12. | 05.12. (Sicherung vor-0.3.0, DB 4 unverändert; versionName 0.3.0 ausgelesen) | ✅ 06.12. (ohne Training: Test-Session angelegt, Report geprüft, Session wieder gelöscht) | WP3.5 Session-Report als Text (nach „Session beenden“ + Knopf „Report“ in der Session-Ansicht), 2-%-Regel, I-34 Vorbefüllung = letzter Satz |
 | 0.2.14 | 15 | 29.11. | 4926472 | 29.11. | 29.11. (Sicherung vor-0.2.14, DB 3 → 4) | ⏳ offen (WP3.1, nächstes Training) | I-31 Zeitstempel, Rückübertragung mit Uhrzeit + Tab Sessions |

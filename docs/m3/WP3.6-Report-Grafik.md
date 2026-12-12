@@ -1,6 +1,6 @@
 # WP3.6 – Report-Grafik (F9 soll)
 
-Stand: 12.12.2026 · Status: 🔄 0.3.2 auf dem Handy – Nutzer wählt Variante A oder B
+Stand: 12.12.2026 · Status: ✅ abgenommen 12.12. (Variante A gewählt; 0.3.3 ohne Schalter)
 
 **Abnahmekriterium:** Zwei Varianten am Handy gezeigt, Nutzer wählt eine; jede Balkenfarbe entspricht der Einstufung im Text; Farben in hell und dunkel mit Kontrast ≥ 3 : 1 zum Hintergrund; Tests grün.
 
@@ -38,3 +38,7 @@ Stand: 12.12.2026 · Status: 🔄 0.3.2 auf dem Handy – Nutzer wählt Variante
 - `flutter test`: 120 von 120 grün; `flutter analyze`: keine Befunde; Build 0.3.2+18.
 - **Lehre (Retrospektive):** Vorschaubilder mit echter Schrift in voller Auflösung selbst genau ansehen, bevor sie an den Nutzer gehen; Platz für Beschriftungen nie fest, sondern aus der Schriftgrösse.
 - **Handy 12.12.:** USB-Debugging musste am Handy neu freigegeben werden (Meldung „unauthorized“). Sicherung `Sicherungen/App-Datenbank_Stand_2026-12-12_vor-0.3.2.sqlite` (geprüft: lesbar, DB-Version 4, 16 Sessions, 355 Sätze, 31 Geräte, keine laufende) → 0.3.2 „drüber“ installiert, Version am Handy ausgelesen (0.3.2, Build 18); Daten danach unverändert. Wahl der Variante durch den Nutzer offen.
+
+## Wahl des Nutzers (12.12.2026): Variante A ✅
+- Der Nutzer hat am Handy (0.3.2) beide Varianten verglichen und **Variante A** gewählt (heute vs. letztes Mal, Umriss/gefüllt).
+- **[Änderung 0.3.3]** Schalter A/B und Variante B entfernt; die Grafik zeigt nur noch Variante A. Test angepasst (kein Schalter mehr, Farben/Werte/Beschriftung wie bisher geprüft).

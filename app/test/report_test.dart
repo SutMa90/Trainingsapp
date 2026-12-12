@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trainingsapp/data/db/datenbank.dart';
 import 'package:trainingsapp/data/db/report_logik.dart';
 import 'package:trainingsapp/data/db/report_text.dart';
+import 'package:trainingsapp/data/db/satz_logik.dart';
 import 'package:trainingsapp/data/db/session_logik.dart';
 
 /// Satz für die Testdaten: Gerät, Seite, Wdh, Eingabe, Einheit.
@@ -214,6 +215,74 @@ void main() {
       expect(r2.vergleiche.where((v) => v.einstufung == Einstufung.neu).length, 10,
           reason: 'am 01.11. war nur W1 schon bekannt, W1 aber nicht dabei');
       expect(r2.nichtGemacht.map((n) => n.geraet.kuerzel), ['W1']);
+    });
+  });
+
+  // [Änderung M3] WP3.7 Zeiten im Report (eigene Datenbank mit Zeitstempeln)
+  group('Zeiten', () {
+    late Datenbank zdb;
+    late int ort, geraet, alt, erste, zweite;
+    setUp(() async {
+      zdb = Datenbank(DatabaseConnection(NativeDatabase.memory(),
+          closeStreamsSynchronously: true));
+      ort = await zdb.legeStandortAn('Nordstadt');
+      geraet = await zdb.into(zdb.geraete).insert(GeraeteCompanion.insert(
+          standortId: ort, kuerzel: 'A1', funktion: const Value('Leg Press'), einheit: Einheit.kg));
+      // importierte Session ohne Zeiten
+      alt = await zdb.into(zdb.sessions).insert(
+          SessionsCompanion.insert(datum: '2026-11-01', standortId: ort));
+      await zdb.into(zdb.saetze).insert(SaetzeCompanion.insert(
+          sessionId: alt, geraetId: geraet, satzNr: 1, wiederholungen: 10,
+          eingabewert: 50, eingabeeinheit: Einheit.kg, gewichtKg: 50));
+      Future<void> satz(int s, DateTime t) => zdb.speichereSatz(
+          sessionId: s, geraetId: geraet, wiederholungen: 10, eingabewert: 50,
+          einheit: Einheit.kg, jetzt: t);
+      // 1. Session mit Zeiten: 18:00–18:40, Pausen 2:00 und 3:00
+      erste = await zdb.starteSession(standortId: ort, heute: '2026-11-10',
+          jetzt: DateTime(2026, 11, 10, 18));
+      await satz(erste, DateTime(2026, 11, 10, 18, 5));
+      await satz(erste, DateTime(2026, 11, 10, 18, 7));
+      await satz(erste, DateTime(2026, 11, 10, 18, 10));
+      await zdb.beendeSession(erste, jetzt: DateTime(2026, 11, 10, 18, 40));
+      // 2. Session: zwei Abschnitte (18:00–18:30, 19:00–19:15); Pause über
+      // die Wiederaufnahme zählt nicht; „wie letztes Mal“ (gleiche Sekunde) auch nicht
+      zweite = await zdb.starteSession(standortId: ort, heute: '2026-11-12',
+          jetzt: DateTime(2026, 11, 12, 18));
+      await satz(zweite, DateTime(2026, 11, 12, 18, 2));
+      await satz(zweite, DateTime(2026, 11, 12, 18, 4, 30));
+      await zdb.beendeSession(zweite, jetzt: DateTime(2026, 11, 12, 18, 30));
+      await zdb.nimmSessionWiederAuf(zweite, '2026-11-12', jetzt: DateTime(2026, 11, 12, 19));
+      await satz(zweite, DateTime(2026, 11, 12, 19, 1));
+      await satz(zweite, DateTime(2026, 11, 12, 19, 1));
+      await zdb.beendeSession(zweite, jetzt: DateTime(2026, 11, 12, 19, 15));
+    });
+    tearDown(() => zdb.close());
+
+    test('ohne Zeitangaben (importiert) kein Zeitblock', () async {
+      final r = await zdb.sessionReport(alt);
+      expect(r.zeiten, isNull);
+      expect(reportZeiten(r), isEmpty);
+    });
+
+    test('Dauer, Ø Pause; ohne frühere Zeiten kein Vergleich', () async {
+      final r = await zdb.sessionReport(erste);
+      expect(r.zeiten!.dauer, const Duration(minutes: 40));
+      expect(r.zeiten!.pausen, [const Duration(minutes: 2), const Duration(minutes: 3)]);
+      expect(r.zeitenVorher, isNull, reason: 'die Session davor ist importiert');
+      expect(reportZeiten(r), ['Dauer 40 min · Ø Pause 2:30 min']);
+    });
+
+    test('zwei Abschnitte, Pause nicht über die Wiederaufnahme, Vergleich', () async {
+      final r = await zdb.sessionReport(zweite);
+      expect(r.zeiten!.dauer, const Duration(minutes: 45));
+      expect(r.zeiten!.abschnitte, 2);
+      expect(r.zeiten!.pausen, [const Duration(minutes: 2, seconds: 30)]);
+      expect(r.zeitenVorherSession!.id, erste);
+      expect(reportZeiten(r), [
+        'Dauer 45 min · 2 Abschnitte · Ø Pause 2:30 min',
+        'Letztes Mal (10.11.2026): 40 min · Ø Pause 2:30 min',
+      ]);
+      expect(reportAlsText(r), contains('Dauer 45 min · 2 Abschnitte'));
     });
   });
 
